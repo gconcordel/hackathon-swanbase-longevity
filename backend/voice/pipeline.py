@@ -7,6 +7,7 @@ import websockets
 from mistralai.client import Mistral
 
 from backend import config
+from backend.budget import STT_USD_PER_CALL, TTS_USD_PER_CHAR, charge
 
 MEDICAL_VOCABULARY = [
     "créatine", "créatinine", "cystatine", "DFG", "ALAT", "ASAT", "glycémie", "HbA1c",
@@ -19,6 +20,7 @@ mistral = Mistral(api_key=config.MISTRAL_API_KEY)
 
 
 async def transcribe(audio: bytes, filename: str = "clip.webm") -> str:
+    charge(STT_USD_PER_CALL)
     result = await mistral.audio.transcriptions.complete_async(
         model=config.MISTRAL_STT_MODEL,
         file={"file_name": filename, "content": audio},
@@ -56,6 +58,7 @@ class SpeechStream:
                 raise RuntimeError(message["error"])
 
     async def say(self, text: str):
+        charge(len(text) * TTS_USD_PER_CHAR)
         await self.ws.send(json.dumps({"type": "input_text.append", "text": text}))
 
     async def flush(self):

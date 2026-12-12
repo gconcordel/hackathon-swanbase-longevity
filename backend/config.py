@@ -15,6 +15,8 @@ VOICE_EFFORT = "low"
 MISTRAL_STT_MODEL = "voxtral-mini-transcribe-3"
 MISTRAL_TTS_MODEL = "voxtral-mini-tts-3-0"
 MISTRAL_TTS_VOICE = "voice_592"
+# Hard local cap, well under the 40 EUR of prepaid Mistral credits.
+MISTRAL_BUDGET_USD = 30.0
 SEED = 42
 
 DATA_OUT = ROOT / "backend" / "data" / "out"

@@ -6,3 +6,4 @@ node_modules/
 .next/
 backend/data/raw/
 .DS_Store
+.mistral_spend.json
