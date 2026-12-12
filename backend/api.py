@@ -92,7 +92,7 @@ async def voice(ws: WebSocket, patient_id: str):
 
         buffer = ""
         async with SpeechStream(timed_audio) as speech:
-            await ws.send_json({"type": "audio_format", **speech.session_info})
+            await ws.send_json({"type": "audio_format", "session": speech.session_info.get("session", {})})
             async for event in run_turn(session, history, user_text):
                 if event["type"] == "text":
                     await ws.send_json(event)

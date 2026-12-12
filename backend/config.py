@@ -8,7 +8,7 @@ load_dotenv(ROOT / ".env")
 
 MISTRAL_API_KEY = os.getenv("MISTRAL_API_KEY", "")
 
-MISTRAL_CHAT_MODEL = "mistral-large-latest"
+MISTRAL_CHAT_MODEL = "mistral-medium-latest"
 MISTRAL_OCR_MODEL = "mistral-ocr-latest"
 
 MISTRAL_STT_MODEL = "voxtral-mini-transcribe-3"

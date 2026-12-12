@@ -34,3 +34,9 @@ def charge(usd: float):
     if total > config.MISTRAL_BUDGET_USD:
         raise BudgetExceeded(f"Budget Mistral atteint ({total:.2f} $ / {config.MISTRAL_BUDGET_USD} $)")
     LEDGER.write_text(json.dumps({"usd": round(total, 4)}))
+
+
+def text_of(content) -> str:
+    if isinstance(content, str):
+        return content
+    return "".join(getattr(c, "text", "") or "" for c in content or [] if getattr(c, "type", "text") == "text")

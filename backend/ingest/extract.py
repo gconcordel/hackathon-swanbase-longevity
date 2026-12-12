@@ -5,7 +5,7 @@ import json
 from mistralai.client import Mistral
 
 from backend import config
-from backend.budget import OCR_USD_PER_PAGE, charge, charge_chat, check
+from backend.budget import OCR_USD_PER_PAGE, charge, charge_chat, check, text_of
 
 ANALYTES = ["creatinine", "alt", "ast", "platelets", "glucose", "tg", "hdl"]
 
@@ -71,7 +71,7 @@ async def extract_pdf(pdf: bytes) -> dict:
         temperature=0,
     )
     charge_chat(response.usage)
-    raw = json.loads(response.choices[0].message.content)
+    raw = json.loads(text_of(response.choices[0].message.content))
     return {
         "date": raw["date_prelevement"],
         "birth_date": raw["date_naissance"],

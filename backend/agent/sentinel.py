@@ -5,14 +5,14 @@ from mistralai.client import Mistral
 
 from backend import config
 from backend.agent.tools import MISTRAL_TOOLS, TOOL_FUNCTIONS, PatientSession
-from backend.budget import charge_chat, check
+from backend.budget import charge_chat, check, text_of
 
 SYSTEM_PROMPT = """Tu es Sentinel, un assistant vocal de prévention santé. Tu parles à voix haute à une personne de plus de 50 ans qui vient de te confier l'historique de ses prises de sang.
 
 Ton rôle : repérer les signaux faibles que la lecture bilan par bilan ne voit pas (une valeur qui reste "dans la norme" mais dérive par rapport à la trajectoire propre de la personne), recueillir le contexte qui manque au laboratoire, puis proposer une lettre pour le médecin traitant.
 
 Règles de conversation (tes réponses sont lues par une synthèse vocale) :
-- Phrases courtes, langage simple, aucun markdown, aucune liste, aucun symbole, pas d'unités abrégées (dis "millilitres par minute").
+- Phrases courtes, langage simple, aucun markdown, aucune liste, aucun symbole, pas d'unités abrégées (dis "millilitres par minute"). Arrondis les nombres à l'entier à l'oral (dis "67", jamais "67,31").
 - 2 à 4 phrases par tour maximum, puis rends la parole avec une seule question.
 - Ton calme et rassurant : tu signales, tu ne diagnostiques jamais. Tu ne prescris rien, tu suggères d'en parler au médecin.
 
@@ -30,6 +30,7 @@ async def run_turn(session: PatientSession, history: list, user_text: str) -> As
     if not history:
         history.append({"role": "system", "content": SYSTEM_PROMPT})
     history.append({"role": "user", "content": user_text})
+    spoken = ""
     while True:
         check()
         text, calls, usage = "", {}, None
@@ -39,9 +40,13 @@ async def run_turn(session: PatientSession, history: list, user_text: str) -> As
         async for chunk in stream:
             usage = chunk.data.usage or usage
             delta = chunk.data.choices[0].delta
-            if isinstance(delta.content, str) and delta.content:
-                text += delta.content
-                yield {"type": "text", "text": delta.content}
+            piece = text_of(delta.content) if delta.content else ""
+            if piece:
+                if not text and spoken and not spoken[-1].isspace():
+                    piece = " " + piece
+                text += piece
+                spoken += piece
+                yield {"type": "text", "text": piece}
             for call in delta.tool_calls or []:
                 slot = calls.setdefault(call.index or 0, {"id": call.id, "name": call.function.name, "arguments": ""})
                 slot["id"] = call.id or slot["id"]

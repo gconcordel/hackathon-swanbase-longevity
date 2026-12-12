@@ -10,7 +10,7 @@ from backend import config
 from backend.budget import STT_USD_PER_CALL, TTS_USD_PER_CHAR, charge
 
 MEDICAL_VOCABULARY = [
-    "créatine", "créatinine", "cystatine", "DFG", "ALAT", "ASAT", "glycémie", "HbA1c",
+    "créatine", "cystatine", "DFG", "ALAT", "ASAT", "glycémie", "HbA1c",
     "anti-inflammatoires", "ibuprofène", "whey", "protéines", "triglycérides", "FibroScan",
 ]
 
@@ -50,12 +50,16 @@ class SpeechStream:
         return self
 
     async def _receive(self):
-        async for raw in self.ws:
-            message = json.loads(raw)
-            if message["type"] == "speech.audio.delta":
-                await self.on_audio(base64.b64decode(message["audio_data"]))
-            elif message["type"] == "error":
-                raise RuntimeError(message["error"])
+        # Voxtral drops the socket without a close frame after input_text.end: that is the normal end.
+        try:
+            async for raw in self.ws:
+                message = json.loads(raw)
+                if message["type"] == "speech.audio.delta":
+                    await self.on_audio(base64.b64decode(message["audio_data"]))
+                elif message["type"] == "error":
+                    raise RuntimeError(message["error"])
+        except websockets.ConnectionClosedError:
+            pass
 
     async def say(self, text: str):
         charge(len(text) * TTS_USD_PER_CHAR)
