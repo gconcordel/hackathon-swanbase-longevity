@@ -64,7 +64,9 @@ async def upload(files: list[UploadFile]):
 
 @app.post("/patients/{patient_id}/reset")
 def reset(patient_id: str):
-    SESSIONS.pop(patient_id, None)
+    session = session_for(patient_id)
+    session.context.clear()
+    session.events.clear()
     return {"ok": True}
 
 

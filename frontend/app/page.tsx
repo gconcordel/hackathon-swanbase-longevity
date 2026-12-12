@@ -14,7 +14,7 @@ import {
 } from "recharts";
 
 const API = process.env.NEXT_PUBLIC_API ?? "http://localhost:8000";
-const PATIENT_ID = "P-HERO";
+const DEMO_PATIENT = "P-HERO";
 // Voxtral PCM output format, measured against the live API.
 const PCM_SAMPLE_RATE = 24000;
 const PCM_FLOAT32 = true;
@@ -130,7 +130,9 @@ function usePcmPlayer() {
 }
 
 export default function Home() {
+  const [patientId, setPatientId] = useState<string | null>(null);
   const [patient, setPatient] = useState<Patient | null>(null);
+  const [uploading, setUploading] = useState<string | null>(null);
   const [focus, setFocus] = useState("egfr");
   const [lines, setLines] = useState<Line[]>([]);
   const [letter, setLetter] = useState<string | null>(null);
@@ -143,9 +145,21 @@ export default function Home() {
   const { play, unlock } = usePcmPlayer();
 
   const refresh = useCallback(() => {
-    fetch(`${API}/patients/${PATIENT_ID}`).then((r) => r.json()).then(setPatient);
-  }, []);
+    if (patientId) fetch(`${API}/patients/${patientId}`).then((r) => r.json()).then(setPatient);
+  }, [patientId]);
   useEffect(refresh, [refresh]);
+
+  const upload = async (files: FileList | null) => {
+    if (!files?.length) return;
+    setUploading(`Lecture de ${files.length} bilans…`);
+    const form = new FormData();
+    Array.from(files).forEach((f) => form.append("files", f));
+    const res = await fetch(`${API}/upload`, { method: "POST", body: form });
+    if (!res.ok) return setUploading("Lecture impossible — utilisez le dossier de démo.");
+    const data = await res.json();
+    setUploading(null);
+    setPatientId(data.patient_id);
+  };
 
   const appendAgent = (text: string) =>
     setLines((prev) => {
@@ -156,11 +170,11 @@ export default function Home() {
 
   const start = async () => {
     unlock();
-    await fetch(`${API}/patients/${PATIENT_ID}/reset`, { method: "POST" });
+    await fetch(`${API}/patients/${patientId}/reset`, { method: "POST" });
     refresh();
     setLines([]);
     setLetter(null);
-    const ws = new WebSocket(`${API.replace("http", "ws")}/voice/${PATIENT_ID}`);
+    const ws = new WebSocket(`${API.replace("http", "ws")}/voice/${patientId}`);
     ws.binaryType = "arraybuffer";
     ws.onopen = () => {
       setConnected(true);
@@ -213,7 +227,32 @@ export default function Home() {
     };
   });
 
-  if (!patient) return <main className="min-h-screen bg-slate-950 p-10 text-slate-400">Chargement…</main>;
+  if (!patientId || !patient)
+    return (
+      <main className="flex min-h-screen flex-col items-center justify-center bg-slate-950 px-8 text-slate-100">
+        <h1 className="text-4xl font-semibold tracking-tight">
+          Sentinel <span className="text-rose-400">●</span>
+        </h1>
+        <p className="mt-3 max-w-xl text-center text-slate-400">
+          Vos anciennes prises de sang contiennent déjà des signaux que personne n&apos;a lus ensemble.
+        </p>
+        <label
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            upload(e.dataTransfer.files);
+          }}
+          className="mt-10 flex w-full max-w-xl cursor-pointer flex-col items-center rounded-3xl border-2 border-dashed border-slate-700 bg-slate-900/60 px-10 py-16 transition hover:border-rose-400"
+        >
+          <span className="text-lg">{uploading ?? "Déposez vos bilans sanguins (PDF)"}</span>
+          <span className="mt-2 text-sm text-slate-500">Tous laboratoires, toutes unités, toutes années</span>
+          <input type="file" accept="application/pdf" multiple className="hidden" onChange={(e) => upload(e.target.files)} />
+        </label>
+        <button onClick={() => setPatientId(DEMO_PATIENT)} className="mt-6 text-sm text-slate-500 underline-offset-4 hover:underline">
+          Utiliser le dossier de démonstration
+        </button>
+      </main>
+    );
 
   const alerts = patient.overview.alertes;
   const marker = patient.markers[focus];
