@@ -1,3 +1,4 @@
+import asyncio
 import json
 import re
 import time
@@ -9,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from backend import config
 from backend.agent.sentinel import run_turn
 from backend.agent.tools import PatientSession, get_overview
+from backend.call import agent as call_agent
 from backend.ingest.extract import extract_many
 from backend.signals.clinical import egfr_ckd_epi_2021, fib4, tyg
 from backend.voice.pipeline import SpeechStream, transcribe
@@ -121,5 +123,68 @@ async def voice(ws: WebSocket, patient_id: str):
                 await agent_turn(text)
             elif message.get("text") and json.loads(message["text"]).get("type") == "start":
                 await agent_turn(OPENING)
+    except WebSocketDisconnect:
+        pass
+
+
+CALL_VOICE = "01a151d2-8c29-766d-9ca2-30f33707cef6"  # Léa, same voice as the pre-rendered demo
+
+
+@app.websocket("/call")
+async def call(ws: WebSocket):
+    await ws.accept()
+    state = call_agent.CallState()
+    pending_pauses: list[float] = []
+
+    async def speak(follow: str, reaction=None) -> str:
+        said = ""
+        async with SpeechStream(ws.send_bytes, voice=CALL_VOICE) as speech:
+            if reaction is not None:
+                async for piece in reaction:
+                    said += piece
+                    await ws.send_json({"type": "text", "text": piece})
+                await speech.say(said.strip() + " ")
+                await speech.flush()
+                follow = " " + follow
+            await ws.send_json({"type": "text", "text": follow})
+            await speech.say(follow.strip())
+            await speech.flush()
+        await ws.send_json({"type": "turn_end"})
+        return (said + follow).strip()
+
+    async def analyse(turn: int, answer: str, pauses: list[float]):
+        obs = await call_agent.extract(call_agent.ASKED[turn], answer)
+        tags = call_agent.absorb(state, turn, answer, pauses, obs)
+        await ws.send_json({"type": "analysis", "turn": turn, "tags": tags, "metrics": call_agent.metrics(state)})
+
+    try:
+        while True:
+            message = await ws.receive()
+            if message.get("bytes"):
+                answer = await transcribe(message["bytes"])
+                await ws.send_json({"type": "transcript", "text": answer})
+                turn = state.turn
+                if not answer.strip():
+                    await speak("Pardon, je ne vous ai pas bien entendu. " + call_agent.REPEAT[turn])
+                    continue
+                follow = call_agent.QUESTIONS[turn] if turn < len(call_agent.QUESTIONS) else call_agent.CLOSING
+                reply, _ = await asyncio.gather(
+                    speak(follow, call_agent.reaction(state, answer)),
+                    analyse(turn, answer, pending_pauses),
+                )
+                state.history += [{"role": "user", "content": answer}, {"role": "assistant", "content": reply}]
+                state.turn += 1
+                pending_pauses = []
+                if state.done:
+                    await ws.send_json({"type": "call_end", "summary": call_agent.summary(state)})
+            elif message.get("text"):
+                data = json.loads(message["text"])
+                if data.get("type") == "start":
+                    state.history.append({"role": "assistant", "content": call_agent.OPENING})
+                    await speak(call_agent.OPENING)
+                elif data.get("type") == "audio_meta":
+                    pending_pauses = [float(p) for p in data.get("pauses_ms", [])]
+            elif message.get("type") == "websocket.disconnect":
+                break
     except WebSocketDisconnect:
         pass
