@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import scriptData from "./demo-script.json";
 import { Wordmark } from "./Wordmark";
 
 type Status = "stable" | "watch" | "signal";
 type Metric = { id: string; label: string; display: string; ref: string; history: number[]; today: number; status: Status };
 type Signal = { id: string; title: string; hint: string; metrics: Metric[] };
-type Step = { who: "aion" | "user"; text: string; reveals?: string[]; tags?: string[] };
+type Step = { who: "aion" | "user"; text: string; reveals?: string[]; tags?: string[]; ms?: number };
 type Phase = "ringing" | "live" | "ended";
 
 const STATUS_STYLE: Record<Status, { label: string; dot: string; pill: string; stroke: string }> = {
@@ -55,22 +56,7 @@ const SIGNALS: Signal[] = [
   },
 ];
 
-const SCRIPT: Step[] = [
-  { who: "aion", text: "Bonjour Jacques, c'est aiön. Comment s'est passée votre semaine ?" },
-  {
-    who: "user",
-    text: "Bonjour… Oh, [[tranquille. Je suis resté…]] à la maison, surtout. Il faisait froid.",
-    reveals: ["pauses", "vocab", "outings"],
-    tags: ["pauses 1,9 s", "2 sorties"],
-  },
-  { who: "aion", text: "Mardi, vous m'aviez parlé de votre petite-fille Léa. Comment s'est passé son examen ?" },
-  { who: "user", text: "Léa ? Son examen… [[Je ne sais plus très bien.]] Elle a dû me le dire.", reveals: ["recall"], tags: ["rappel manqué"] },
-  { who: "aion", text: "Ce n'est pas grave. Vous avez vu du monde cette semaine ?" },
-  { who: "user", text: "Ma fille est passée dimanche. Sinon… [[non, pas grand monde.]]", reveals: ["people", "tone"], tags: ["1 proche cité"] },
-  { who: "aion", text: "Et pas de chute, pas de vertige ?" },
-  { who: "user", text: "Non non, ça va de ce côté-là.", reveals: ["falls"] },
-  { who: "aion", text: "Merci Jacques. Je vous rappelle vendredi. Prenez bien soin de vous." },
-];
+const SCRIPT = scriptData as Step[];
 
 type Token = { word: string; mark: boolean };
 function tokenize(text: string): Token[] {
@@ -167,6 +153,7 @@ export default function CallDemo() {
   const [revealed, setRevealed] = useState<Set<string>>(new Set());
   const [seconds, setSeconds] = useState(0);
   const orbRef = useRef<HTMLDivElement | null>(null);
+  const audioRef = useRef<{ ctx: AudioContext; analyser: AnalyserNode; buffers: AudioBuffer[]; source?: AudioBufferSourceNode } | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   const tokens = useMemo(() => SCRIPT.map((s) => tokenize(s.text)), []);
 
@@ -181,13 +168,24 @@ export default function CallDemo() {
   }, [phase]);
 
   useEffect(() => {
+    const audio = audioRef.current;
+    if (phase !== "live" || thinking || !audio) return;
+    const source = audio.ctx.createBufferSource();
+    source.buffer = audio.buffers[step];
+    source.connect(audio.analyser);
+    source.start();
+    audio.source = source;
+    return () => source.stop();
+  }, [phase, thinking, step]);
+
+  useEffect(() => {
     if (phase !== "live" || thinking) return;
     const words = tokens[step];
     if (shown < words.length) {
       const prev = words[shown - 1]?.word ?? "";
       const base = current.who === "aion" ? 300 : 380;
       const pause = current.who === "user" && /…$/.test(prev) ? 900 : /[.,?]$/.test(prev) ? 220 : 0;
-      const t = setTimeout(() => setShown((n) => n + 1), base + pause);
+      const t = setTimeout(() => setShown((n) => n + 1), current.ms ? current.ms / words.length : base + pause);
       return () => clearTimeout(t);
     }
     const t = setTimeout(() => {
@@ -199,14 +197,20 @@ export default function CallDemo() {
         setStep((s) => s + 1);
         setShown(0);
       }, current.who === "user" ? 900 : 500);
-    }, 500);
+    }, current.ms ? 250 : 500);
     return () => clearTimeout(t);
   }, [phase, thinking, shown, step, tokens, current]);
 
   useEffect(() => {
     let frame = 0;
     const tick = (t: number) => {
-      const level = speaking ? (current.who === "aion" ? 0.35 : 0.15) + 0.4 * Math.abs(Math.sin(t / 110) * Math.sin(t / 47)) : 0;
+      const analyser = audioRef.current?.analyser;
+      let level = speaking ? (current.who === "aion" ? 0.35 : 0.15) + 0.4 * Math.abs(Math.sin(t / 110) * Math.sin(t / 47)) : 0;
+      if (analyser) {
+        const data = new Float32Array(analyser.fftSize);
+        analyser.getFloatTimeDomainData(data);
+        level = Math.min(1, Math.sqrt(data.reduce((acc, v) => acc + v * v, 0) / data.length) * (current?.who === "aion" ? 7 : 4));
+      }
       orbRef.current?.style.setProperty("--level", level.toFixed(3));
       frame = requestAnimationFrame(tick);
     };
@@ -218,7 +222,28 @@ export default function CallDemo() {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
   }, [shown, step]);
 
+  const pickUp = async () => {
+    if (!audioRef.current) {
+      const ctx = new AudioContext();
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 512;
+      analyser.connect(ctx.destination);
+      const buffers = await Promise.all(
+        SCRIPT.map((_, i) => fetch(`/demo/${i}.wav`).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b))),
+      );
+      audioRef.current = { ctx, analyser, buffers };
+    }
+    await audioRef.current.ctx.resume();
+    setPhase("live");
+  };
+
+  const hangUp = () => {
+    audioRef.current?.source?.stop();
+    setPhase("ended");
+  };
+
   const restart = () => {
+    audioRef.current?.source?.stop();
     setPhase("ringing");
     setStep(0);
     setShown(0);
@@ -236,7 +261,7 @@ export default function CallDemo() {
         <div className="flex items-baseline gap-6">
           <Wordmark />
           <span className="text-sm text-muted">
-            Suivi de <span className="text-ink">Jacques Martin</span>, 78 ans
+            Suivi de <span className="text-ink">Jeanne Martin</span>, 78 ans
           </span>
         </div>
         <div className="flex items-center gap-5 text-sm text-muted">
@@ -276,7 +301,7 @@ export default function CallDemo() {
                 </div>
               ) : (
                 <div key={i} className="rounded-2xl rounded-tl-sm border border-[#ebe7df] bg-white px-4 py-3">
-                  <p className="mb-1 text-[11px] font-medium uppercase tracking-[0.14em] text-muted">Jacques</p>
+                  <p className="mb-1 text-[11px] font-medium uppercase tracking-[0.14em] text-muted">Jeanne</p>
                   <p className="text-[15px] leading-relaxed text-[#3a352f]">
                     {words.map((t, j) => (
                       <span key={j} className={`word-in ${t.mark ? "bg-[#fbe5dc] text-[#9c3f20]" : ""}`}>{t.word} </span>
@@ -321,7 +346,7 @@ export default function CallDemo() {
                     </span>
                     <span className="text-xs text-muted">Plus tard</span>
                   </div>
-                  <button onClick={() => setPhase("live")} className="flex flex-col items-center gap-2">
+                  <button onClick={pickUp} className="flex flex-col items-center gap-2">
                     <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#4a8a73] text-white shadow-[0_12px_24px_-10px_rgba(74,138,115,0.8)] transition hover:scale-105">
                       <PhoneIcon className="h-7 w-7" />
                     </span>
@@ -338,7 +363,7 @@ export default function CallDemo() {
                       <path d="M5 11a7 7 0 0 0 14 0M12 18v3" strokeLinecap="round" />
                     </svg>
                   </span>
-                  <button onClick={() => setPhase("ended")} className="flex h-14 w-14 items-center justify-center rounded-full bg-[#d9533b] text-white">
+                  <button onClick={hangUp} className="flex h-14 w-14 items-center justify-center rounded-full bg-[#d9533b] text-white">
                     <PhoneIcon className="h-6 w-6 rotate-[135deg]" />
                   </button>
                 </div>
@@ -350,7 +375,7 @@ export default function CallDemo() {
         <section className="flex min-h-0 flex-col">
           <div className="mb-5">
             <h2 className="text-xs font-medium uppercase tracking-[0.16em] text-muted">Signaux suivis</h2>
-            <p className="mt-1 text-xs text-muted">Comparés à la référence personnelle de Jacques · 12 semaines</p>
+            <p className="mt-1 text-xs text-muted">Comparés à la référence personnelle de Jeanne · 12 semaines</p>
           </div>
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
             {phase === "ended" && (

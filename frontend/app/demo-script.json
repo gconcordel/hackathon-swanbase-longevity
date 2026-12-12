@@ -1,0 +1,72 @@
+[
+  {
+    "who": "aion",
+    "text": "Bonjour Jeanne, c'est aiön. Comment s'est passée votre semaine ?",
+    "ms": 2800
+  },
+  {
+    "who": "user",
+    "text": "Bonjour… Oh, [[tranquille. Je suis restée…]] à la maison, surtout. Il faisait froid.",
+    "reveals": [
+      "pauses",
+      "vocab",
+      "outings"
+    ],
+    "tags": [
+      "pauses 1,9 s",
+      "2 sorties"
+    ],
+    "ms": 6080
+  },
+  {
+    "who": "aion",
+    "text": "Mardi, vous m'aviez parlé de votre petite-fille Léa. Comment s'est passé son examen ?",
+    "ms": 3920
+  },
+  {
+    "who": "user",
+    "text": "Léa ? Son examen… [[Je ne sais plus très bien.]] Elle a dû me le dire.",
+    "reveals": [
+      "recall"
+    ],
+    "tags": [
+      "rappel manqué"
+    ],
+    "ms": 3760
+  },
+  {
+    "who": "aion",
+    "text": "Ce n'est pas grave. Vous avez vu du monde cette semaine ?",
+    "ms": 2480
+  },
+  {
+    "who": "user",
+    "text": "Ma fille est passée dimanche. Sinon… [[non, pas grand monde.]]",
+    "reveals": [
+      "people",
+      "tone"
+    ],
+    "tags": [
+      "1 proche cité"
+    ],
+    "ms": 3360
+  },
+  {
+    "who": "aion",
+    "text": "Et pas de chute, pas de vertige ?",
+    "ms": 1600
+  },
+  {
+    "who": "user",
+    "text": "Non non, ça va de ce côté-là.",
+    "reveals": [
+      "falls"
+    ],
+    "ms": 1520
+  },
+  {
+    "who": "aion",
+    "text": "Merci Jeanne. Je vous rappelle vendredi. Prenez bien soin de vous.",
+    "ms": 3200
+  }
+]

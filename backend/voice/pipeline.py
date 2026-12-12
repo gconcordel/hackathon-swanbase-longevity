@@ -33,8 +33,9 @@ async def transcribe(audio: bytes, filename: str = "clip.webm") -> str:
 class SpeechStream:
     """One Voxtral realtime TTS session per agent turn: text deltas in, PCM chunks out."""
 
-    def __init__(self, on_audio: Callable[[bytes], Awaitable[None]]):
+    def __init__(self, on_audio: Callable[[bytes], Awaitable[None]], voice: str = config.MISTRAL_TTS_VOICE):
         self.on_audio = on_audio
+        self.voice = voice
         self.ws = None
         self.receiver = None
         self.session_info = {}
@@ -44,7 +45,7 @@ class SpeechStream:
         self.session_info = json.loads(await self.ws.recv())
         await self.ws.send(json.dumps({
             "type": "session.update",
-            "session": {"voice": config.MISTRAL_TTS_VOICE, "streaming_mode": "responsive", "response_format": "pcm"},
+            "session": {"voice": self.voice, "streaming_mode": "responsive", "response_format": "pcm"},
         }))
         self.receiver = asyncio.create_task(self._receive())
         return self
