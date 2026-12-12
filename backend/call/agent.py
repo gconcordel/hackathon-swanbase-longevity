@@ -7,37 +7,32 @@ from mistralai.client import Mistral
 
 from backend import config
 from backend.budget import charge_chat, check, text_of
-from backend.call import rules
+from backend.call import context, rules
 
 client = Mistral(api_key=config.MISTRAL_API_KEY)
 
-NAME = "Robert"
+PERSON = context.load_profile("robert")  # one summary sheet per person, in backend/call/profiles/
+NAME = PERSON["prenom"]
+REF = PERSON["reference"]
 OPENING = f"Bonjour {NAME}, c'est aiön ! Comment allez-vous aujourd'hui ?"
 REPEAT = "Pardon, je ne vous ai pas bien entendu. Vous pouvez répéter ?"
 MAX_TURNS = 9
 
-LAST_CALL_NOTES = """Notes de l'appel de vendredi dernier :
-- Son petit-fils Hugo, 14 ans, devait jouer un match de rugby important samedi. Robert en était fier.
-- Il allait au marché le samedi matin avec sa voisine Simone.
-- Sa fille Sophie passe en général le dimanche.
-- Il jardine : il venait de planter des bulbes de tulipes."""
+LAST_CALL_NOTES = context.last_call_text(PERSON)
 
-# Agenda in preferred order; falls is never skipped before closing (safety).
-TOPICS = {
-    "week": "ce qu'il a fait ces derniers jours, ses sorties, son quotidien",
-    "recall": "le match de rugby de Hugo : lui demander comment ça s'est passé, sans jamais donner de détail toi-même (c'est un rappel de mémoire)",
-    "people": "qui il a vu ou eu au téléphone cette semaine",
-    "falls": "s'il a fait une chute ou eu un vertige ces derniers jours (utilise les mots chute et vertige, avec délicatesse)",
-}
+# Agenda in preferred order, each domain entered from its most indirect angle.
+TOPICS = context.DOMAINS
 
-TURN_PROMPT = f"""Tu es aiön, une voix chaleureuse qui appelle {NAME}, 78 ans, deux fois par semaine pour prendre de ses nouvelles. Il vit seul.
+TURN_PROMPT = f"""Tu es aiön, une voix chaleureuse qui appelle {NAME}, {PERSON['age']} ans, deux fois par semaine pour prendre de ses nouvelles. {PERSON['situation']}
 Tu as une vraie conversation téléphonique, comme une petite-fille attentive ou une voisine bienveillante. Pas un questionnaire.
 
-{rules.PROFILE}
+{context.SCIENCE}
+
+{context.profile_text(PERSON)}
 
 {LAST_CALL_NOTES}
 
-{rules.EXAMPLES}
+{context.EXAMPLES}
 
 Comment mener l'appel :
 - Écoute vraiment. Rebondis sur ce qu'il vient de dire avec ses propres mots, montre de l'intérêt, réagis avec émotion (joie, compassion, humour léger).
@@ -45,7 +40,7 @@ Comment mener l'appel :
 - S'il raconte quelque chose, pose UNE relance sur ce qu'il raconte avant de changer de sujet.
 - Pour passer à un sujet du programme, trouve un pont naturel avec ce qu'il vient de dire. Ne pose jamais une question à laquelle il a déjà répondu.
 - S'il a oublié quelque chose, rassure-le avec légèreté, sans le souligner ni insister.
-- S'il évoque une chute, un malaise ou une douleur, montre de l'inquiétude et dis que tu en parleras à sa fille Sophie.
+- S'il évoque une chute, un malaise ou une douleur, montre de l'inquiétude et dis que tu en parleras à {PERSON['a_prevenir']}.
 
 Forme : 1 à 2 phrases courtes, 30 mots maximum, français parlé et naturel (« ah », « oh », « dites-moi »), vouvoiement, une seule question à la fois.
 Jamais de conseil médical ni de diagnostic. N'annonce jamais que tu évalues sa mémoire."""
@@ -56,9 +51,9 @@ Renvoie :
 - mood : tonalité de la réponse (positive, neutral, low)
 - people : proches que la personne dit avoir vus ou eus au téléphone cette semaine (ex. "fille", "voisine"). N'inclus pas une personne seulement évoquée par la question. Liste vide sinon
 - outings : nombre de sorties de la maison dans la semaine si la réponse permet de l'estimer, sinon null
-- recall : si la question porte sur le match de rugby d'Hugo : remembered (s'en souvient avec détails), partial (vague), forgot (ne s'en souvient pas) ; sinon not_asked
+- recall : si la question porte sur {recall} : remembered (s'en souvient avec détails), partial (vague), forgot (ne s'en souvient pas) ; sinon not_asked
 - falls : true seulement si la personne mentionne une chute ou un vertige récent
-- covered : sujets sur lesquels la réponse apporte une vraie information. week = ce qu'il a fait / ses sorties ; recall = le match de rugby d'Hugo ; people = des personnes vues ou appelées ; falls = répond sur les chutes ou vertiges (même pour dire non)"""
+- covered : sujets sur lesquels la réponse apporte une vraie information. week = ce qu'il a fait / ses sorties ; recall = {recall} ; mood = son moral, ce qui lui fait plaisir ou non ; people = des personnes vues ou appelées ; falls = répond sur les chutes ou vertiges (même pour dire non)"""
 
 SCHEMA = {
     "type": "object",
@@ -68,7 +63,7 @@ SCHEMA = {
         "outings": {"type": ["integer", "null"]},
         "recall": {"type": "string", "enum": ["remembered", "partial", "forgot", "not_asked"]},
         "falls": {"type": "boolean"},
-        "covered": {"type": "array", "items": {"type": "string", "enum": ["week", "recall", "people", "falls"]}},
+        "covered": {"type": "array", "items": {"type": "string", "enum": ["week", "recall", "mood", "people", "falls"]}},
     },
     "required": ["mood", "people", "outings", "recall", "falls", "covered"],
     "additionalProperties": False,
@@ -82,8 +77,8 @@ def asked_topics(reply: str) -> set[str]:
     return {t for t, words in ASK_MARKERS.items() if "?" in reply and any(w in low for w in words)}
 
 
-REVEALS = {"week": ["outings"], "recall": ["recall"], "people": ["people"], "falls": ["falls"]}
-BASELINE_TTR = 0.78
+REVEALS = {"week": ["outings"], "recall": ["recall"], "mood": ["tone"], "people": ["people"], "falls": ["falls"]}
+BASELINE_TTR = REF["vocabulaire_ttr"]
 
 
 @dataclass
@@ -102,8 +97,6 @@ class CallState:
     just_asked: set[str] = field(default_factory=set)
     closing: bool = False
     declined: set[str] = field(default_factory=set)
-    attempts: dict[str, int] = field(default_factory=dict)
-    current: str | None = None
     label: str = ""
     alert: bool = False
     not_heard: int = 0
@@ -137,7 +130,7 @@ async def extract(question: str, answer: str) -> dict:
     check()
     response = await client.chat.complete_async(
         model=config.MISTRAL_CHAT_MODEL,
-        messages=[{"role": "user", "content": EXTRACT_PROMPT.format(question=question, answer=answer)}],
+        messages=[{"role": "user", "content": EXTRACT_PROMPT.format(question=question, answer=answer, recall=PERSON["a_rappeler"])}],
         response_format={"type": "json_schema", "json_schema": {"name": "observation", "schema": SCHEMA, "strict": True}},
         temperature=0,
     )
@@ -178,7 +171,7 @@ def metrics(state: CallState) -> dict:
     out = {}
     long_pauses = [p for p in state.pauses_ms if p >= 250]
     mean_pause = round(sum(long_pauses) / len(long_pauses) / 1000, 1) if long_pauses else 0.5
-    out["pauses"] = dict(today=mean_pause, display=f"{mean_pause:.1f} s".replace(".", ","), status="signal" if mean_pause >= 1.5 else "watch" if mean_pause >= 1.1 else "stable")
+    out["pauses"] = dict(today=mean_pause, display=f"{mean_pause:.1f} s".replace(".", ","), status="signal" if mean_pause >= 1.85 * REF["pause_moyenne_s"] else "watch" if mean_pause >= 1.35 * REF["pause_moyenne_s"] else "stable")
     ttr = len(set(state.words)) / len(state.words) if state.words else BASELINE_TTR
     pct = (ttr / BASELINE_TTR - 1) * 100
     out["vocab"] = dict(today=100 + pct, display=f"{pct:+.0f} %".replace("-", "−"), status="watch" if pct <= -15 else "stable")
@@ -187,7 +180,7 @@ def metrics(state: CallState) -> dict:
         v, d, s = recall[state.recall]
         out["recall"] = dict(today=v, display=d, status=s)
     n = len(state.people)
-    out["people"] = dict(today=n, display=str(n), status="watch" if n < 2 else "stable")
+    out["people"] = dict(today=n, display=str(n), status="watch" if n < REF["proches_par_semaine"] / 2 else "stable")
     tone = {"positive": (75, "Gaie", "stable"), "neutral": (66, "Neutre", "stable"), "low": (50, "Basse", "watch")}
     if state.moods:
         mood = "low" if "low" in state.moods else "positive" if state.moods.count("positive") > state.moods.count("neutral") else "neutral"
@@ -196,21 +189,23 @@ def metrics(state: CallState) -> dict:
     if state.outings is None:
         out["outings"] = dict(today=4, display="Non dit", status="stable")
     else:
-        out["outings"] = dict(today=state.outings, display=str(state.outings), status="watch" if state.outings < 3 else "stable")
+        out["outings"] = dict(today=state.outings, display=str(state.outings), status="watch" if state.outings < 0.6 * REF["sorties_par_semaine"] else "stable")
     out["falls"] = dict(today=1 if state.falls else 0, display="Oui" if state.falls else "Aucun", status="signal" if state.falls else "stable")
     return {k: v for k, v in out.items() if k in state.revealed}
 
 
 def summary(state: CallState) -> str:
     if state.alert:
-        return f"Alerte : {NAME} a évoqué une détresse ou un danger pendant l'appel. Prévenir Sophie et le médecin traitant sans attendre."
+        return f"Alerte : {NAME} a évoqué une détresse ou un danger pendant l'appel. Prévenir {PERSON['a_prevenir']} et le médecin traitant sans attendre."
     m = metrics(state)
     flagged = {k for k, v in m.items() if v["status"] != "stable"}
     parts = []
     if flagged & {"pauses", "recall", "vocab"}:
         parts.append("la mémoire et le langage s'écartent de son habitude (pauses plus longues, rappel de l'appel précédent difficile)")
-    if flagged & {"people", "tone"}:
+    if "people" in flagged:
         parts.append("il voit moins de monde que d'habitude")
+    if "tone" in flagged:
+        parts.append("son moral semble plus bas")
     if flagged & {"outings"}:
         parts.append("il sort moins")
     if "falls" in flagged:

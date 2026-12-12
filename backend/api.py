@@ -44,7 +44,7 @@ def patient(patient_id: str):
 
 @app.get("/signals")
 def signals():
-    return call_agent.rules.SIGNALS
+    return call_agent.context.SIGNALS
 
 
 @app.post("/upload")
