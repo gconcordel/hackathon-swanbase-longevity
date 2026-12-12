@@ -12,7 +12,7 @@ const SPHERE = Array.from({ length: POINTS }, (_, i) => {
 
 const TONES: Record<string, [number, number, number]> = {
   speaking: [74, 138, 115],
-  listening: [217, 98, 59],
+  listening: [120, 178, 155],
   idle: [95, 156, 134],
 };
 
