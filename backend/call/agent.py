@@ -14,7 +14,7 @@ client = Mistral(api_key=config.MISTRAL_API_KEY)
 PERSON = context.load_profile("robert")  # one summary sheet per person, in backend/call/profiles/
 NAME = PERSON["prenom"]
 REF = PERSON["reference"]
-OPENING = f"Bonjour {NAME}, c'est aiön. Je vous appelle comme prévu pour prendre de vos nouvelles, vous avez un petit moment ?"
+OPENING = f"Bonjour {NAME}, c'est Clara, d'aiön. Je vous appelle comme prévu pour prendre de vos nouvelles, vous avez un petit moment ?"
 REPEAT = "Pardon, je ne vous ai pas bien entendu. Vous pouvez répéter ?"
 MAX_TURNS = 9
 
@@ -23,7 +23,7 @@ LAST_CALL_NOTES = context.last_call_text(PERSON)
 # Agenda in preferred order, each domain entered from its most indirect angle.
 TOPICS = context.DOMAINS
 
-TURN_PROMPT = f"""Tu es aiön, l'assistante de prévention qui appelle {NAME}, {PERSON['age']} ans, deux fois par semaine pour prendre de ses nouvelles. {PERSON['situation']}
+TURN_PROMPT = f"""Tu es Clara, l'assistante de prévention d'aiön, qui appelle {NAME}, {PERSON['age']} ans, deux fois par semaine pour prendre de ses nouvelles. {PERSON['situation']}
 C'est une vraie conversation téléphonique, pas un questionnaire.
 
 {context.POSTURE}
@@ -106,7 +106,7 @@ async def turn_text(state: CallState, answer: str):
         {"role": "user", "content": answer},
         {"role": "system", "content": rules.directive(state, rules.classify(answer), MAX_TURNS)},
     ]
-    stream = await client.chat.stream_async(model=config.MISTRAL_CHAT_MODEL, messages=messages, temperature=0.7, max_tokens=90)
+    stream = await client.chat.stream_async(model=config.MISTRAL_CALL_MODEL, messages=messages, temperature=0.7, max_tokens=90)
     usage, asked = None, False
     async for chunk in stream:
         usage = chunk.data.usage or usage
@@ -122,7 +122,7 @@ async def turn_text(state: CallState, answer: str):
 async def extract(question: str, answer: str) -> dict:
     check()
     response = await client.chat.complete_async(
-        model=config.MISTRAL_CHAT_MODEL,
+        model=config.MISTRAL_CALL_MODEL,
         messages=[{"role": "user", "content": EXTRACT_PROMPT.format(question=question, answer=answer, recall=PERSON["a_rappeler"])}],
         response_format={"type": "json_schema", "json_schema": {"name": "observation", "schema": SCHEMA, "strict": True}},
         temperature=0,
@@ -141,7 +141,14 @@ def absorb(state: CallState, answer: str, pauses_ms: list[float], obs: dict) -> 
         state.recall = obs["recall"]
     state.falls = state.falls or obs["falls"]
     # Any answer to a direct question closes that topic, even a bare "non, ça va".
-    state.covered |= set(obs["covered"]) | state.just_asked
+    # Safety topics close only on a direct question or an explicit mention, never on an indirect angle.
+    asked = rules.topic_of(state.history[-1]["content"]) if state.history else None
+    covered = set(obs["covered"]) - {"falls", "mood"}
+    if obs["falls"]:
+        covered.add("falls")
+    if "mood" in obs["covered"] and asked == "mood":
+        covered.add("mood")
+    state.covered |= covered | state.just_asked
     state.revealed |= {"pauses", "vocab", "tone"}
     for topic in obs["covered"]:
         state.revealed |= set(REVEALS[topic])
