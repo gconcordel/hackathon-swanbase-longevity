@@ -132,3 +132,31 @@ body::before {
   from { opacity: 0; filter: blur(3px); }
   to { opacity: 1; filter: blur(0); }
 }
+
+.wordmark > span { line-height: 1; }
+.wm-dot {
+  position: absolute;
+  top: var(--dot-top, 0.2em);
+  width: 0.1em;
+  height: 0.1em;
+  margin-left: -0.05em;
+  border-radius: 9999px;
+  background: var(--dot-color, #4a8a73);
+  animation:
+    dot-drop 900ms cubic-bezier(0.34, 1.56, 0.64, 1) both,
+    dot-beat 3.6s ease-in-out infinite;
+}
+@keyframes dot-drop {
+  from { transform: translateY(-1.1em); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes dot-beat {
+  0%, 62%, 100% { transform: translateY(0) scale(1, 1); }
+  70% { transform: translateY(-0.16em) scale(0.92, 1.08); }
+  78% { transform: translateY(0) scale(1.18, 0.82); }
+  84% { transform: translateY(0) scale(0.96, 1.04); }
+  90% { transform: translateY(0) scale(1, 1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wm-dot { animation: none; }
+}

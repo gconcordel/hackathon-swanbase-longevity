@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Wordmark } from "./Wordmark";
 import { Area, ComposedChart, Line, ReferenceArea, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from "recharts";
 
 const API = process.env.NEXT_PUBLIC_API ?? "http://localhost:8000";
@@ -43,10 +44,6 @@ const STATUS: Record<OrbState, string> = {
 
 const DAY = 86_400_000;
 const toTs = (d: string) => new Date(d).getTime();
-
-function Wordmark({ size = "text-2xl" }: { size?: string }) {
-  return <span className={`font-serif ${size} font-light tracking-tight`}>aiön</span>;
-}
 
 function TrajectoryCard({ name, marker, alert }: { name: string; marker: Marker; alert?: Alert }) {
   const t0 = toTs(marker.points[0].date);
@@ -309,7 +306,7 @@ export default function Home() {
     return (
       <main className="relative z-10 flex min-h-screen flex-col items-center justify-center px-8">
         <div className="rise text-center">
-          <Wordmark size="text-[9rem] leading-none" />
+          <Wordmark className="text-[9rem] leading-none" dotTop="0.27em" />
           <p className="mt-6 font-serif text-2xl font-light text-muted">Vos anciennes prises de sang ont des choses à vous dire.</p>
         </div>
         <label

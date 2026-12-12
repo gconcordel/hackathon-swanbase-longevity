@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Wordmark } from "../Wordmark";
 
 type Status = "stable" | "watch" | "signal";
 type Metric = { id: string; label: string; display: string; ref: string; history: number[]; today: number; status: Status };
@@ -233,7 +234,7 @@ export default function CallDemo() {
     <main className="relative z-10 flex h-screen flex-col bg-[#f7f6f2]">
       <header className="flex items-center justify-between border-b border-[#ebe7df] px-10 py-5">
         <div className="flex items-baseline gap-6">
-          <span className="font-serif text-2xl font-light tracking-tight">aiön</span>
+          <Wordmark />
           <span className="text-sm text-muted">
             Suivi de <span className="text-ink">Jacques Martin</span>, 78 ans
           </span>
@@ -299,7 +300,7 @@ export default function CallDemo() {
             <div className="relative flex h-full flex-col items-center overflow-hidden rounded-[42px] bg-gradient-to-b from-[#fdfcf9] via-[#f4f8f5] to-[#e3efe9] px-6 pb-10 pt-14">
               <div className="absolute top-3 h-[26px] w-[96px] rounded-full bg-[#1d1b18]" />
               <p className="text-xs uppercase tracking-[0.2em] text-muted">{phase === "ringing" ? "Appel entrant" : phase === "live" ? "En ligne" : "Appel terminé"}</p>
-              <p className="mt-2 font-serif text-4xl font-light">aiön</p>
+              <Wordmark className="mt-2 block text-4xl" />
               <p className="mt-1 text-sm tabular-nums text-muted">{phase === "ringing" ? "Votre appel du mardi" : fmt(seconds)}</p>
 
               <div className="flex flex-1 items-center justify-center">
