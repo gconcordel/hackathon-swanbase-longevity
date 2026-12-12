@@ -109,7 +109,7 @@ def build(name: str, summary: str, metrics: list[dict]) -> bytes:
     c.setFillColor(MUTED)
     c.drawString(M + 38 * mm, y, "23 appels, 2 par semaine · zone verte = sa référence des 12 premières semaines")
     y -= 8 * mm
-    cols = [M, M + 58 * mm, M + 86 * mm, M + 108 * mm, M + 144 * mm]
+    cols = [M, M + 52 * mm, M + 78 * mm, M + 100 * mm, M + 136 * mm]
     for x, head in zip(cols, ["Indicateur", "Référence", "Aujourd'hui", "12 semaines", "Statut"]):
         c.drawString(x, y, head)
     y -= 3 * mm
@@ -128,10 +128,10 @@ def build(name: str, summary: str, metrics: list[dict]) -> bytes:
         c.drawString(cols[2], y, m["display"].replace("−", "-"))
         sparkline(c, m["history"], cols[3], y - 1.5 * mm, 28 * mm, 6 * mm, color)
         c.setFillColor(color)
-        c.roundRect(cols[4], y - 2 * mm, 26 * mm, 6 * mm, 3 * mm, stroke=0, fill=1)
+        c.roundRect(cols[4], y - 2 * mm, 34 * mm, 6 * mm, 3 * mm, stroke=0, fill=1)
         c.setFillColor(white)
-        c.setFont("Arial", 8.5)
-        c.drawCentredString(cols[4] + 13 * mm, y - 0.2 * mm, label + (f" · sem. {m['since']}" if m.get("since") else ""))
+        c.setFont("Arial", 8)
+        c.drawCentredString(cols[4] + 17 * mm, y - 0.2 * mm, label + (f" · sem. {m['since']}" if m.get("since") else ""))
         c.setStrokeColor(LINE)
         c.line(M, y - 4 * mm, W - M, y - 4 * mm)
 

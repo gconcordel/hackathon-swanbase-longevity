@@ -19,6 +19,9 @@ type Token = { word: string; mark: boolean };
 type Turn = { who: "aion" | "user"; tokens: Token[]; tags?: string[]; done: boolean; wave?: Wave; waveProgress?: number };
 
 const API = process.env.NEXT_PUBLIC_API ?? "http://localhost:8000";
+// Static build (GitHub Pages): recorded demo only, no backend; the doctor report is a pre-generated PDF.
+const STATIC = process.env.NEXT_PUBLIC_STATIC === "1";
+const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const FRAME_MS = 50;
 const VOICE_THRESHOLD = 0.015;
 const END_OF_TURN_MS = 1400;
@@ -302,16 +305,18 @@ function Home({ onLive, onDemo }: { onLive: () => void; onDemo: () => void }) {
         Une voix qui remarque ce qui change.
       </p>
       <button
-        onClick={onLive}
+        onClick={STATIC ? onDemo : onLive}
         className="rise mt-12 flex items-center gap-3 rounded-full bg-[#4a8a73] px-9 py-4 text-lg text-white shadow-[0_20px_40px_-18px_rgba(74,138,115,0.9)] transition hover:-translate-y-0.5"
         style={{ animationDelay: "240ms" }}
       >
         <span className="h-2 w-2 animate-pulse rounded-full bg-white" />
-        Lancer la démo live
+        {STATIC ? "Lancer la démo" : "Lancer la démo live"}
       </button>
-      <button onClick={onDemo} className="mt-5 text-sm text-muted underline-offset-4 hover:underline">
-        démo enregistrée (secours)
-      </button>
+      {!STATIC && (
+        <button onClick={onDemo} className="mt-5 text-sm text-muted underline-offset-4 hover:underline">
+          démo enregistrée (secours)
+        </button>
+      )}
     </main>
   );
 }
@@ -545,6 +550,11 @@ function Decisions({ name, summary, metrics, onBack, onHome }: { name: string; s
               <button
                 onClick={async () => {
                   // Open the tab inside the click so the browser does not block it as a popup.
+                  if (STATIC) {
+                    window.open(`${BASE}/compte-rendu-robert.pdf`, "_blank");
+                    setPdf(true);
+                    return;
+                  }
                   const tab = window.open("", "_blank");
                   const res = await fetch(`${API}/report`, {
                     method: "POST",
@@ -887,7 +897,7 @@ export default function CallDemo() {
       analyser.fftSize = 512;
       analyser.connect(ctx.destination);
       const buffers = await Promise.all(
-        SCRIPT.map((_, i) => fetch(`/demo/${i}.wav`).then((res) => res.arrayBuffer()).then((b) => ctx.decodeAudioData(b))),
+        SCRIPT.map((_, i) => fetch(`${BASE}/demo/${i}.wav`).then((res) => res.arrayBuffer()).then((b) => ctx.decodeAudioData(b))),
       );
       audioRef.current = { ctx, analyser, buffers };
       setEnvs(buffers.map(envelope));
@@ -1009,7 +1019,7 @@ export default function CallDemo() {
         <div className="flex items-center gap-5 text-sm text-muted">
           <span>Appel n°24 · mardi 12 décembre</span>
           <span className="h-4 w-px bg-[#e2ddd3]" />
-          <div className="flex rounded-full border border-[#e2ddd3] bg-white p-0.5">
+          <div className={`${STATIC ? "hidden" : "flex"} rounded-full border border-[#e2ddd3] bg-white p-0.5`}>
             {(["demo", "live"] as Mode[]).map((m) => (
               <button
                 key={m}
