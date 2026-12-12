@@ -312,6 +312,13 @@ function Home({ onLive, onDemo }: { onLive: () => void; onDemo: () => void }) {
         <span className="h-2 w-2 animate-pulse rounded-full bg-white" />
         {STATIC ? "Lancer la démo" : "Lancer la démo live"}
       </button>
+      {STATIC && (
+        <p className="rise mt-6 max-w-md text-center text-sm leading-relaxed text-muted" style={{ animationDelay: "360ms" }}>
+          Démo préenregistrée : un vrai appel joué avec nos voix de synthèse.
+          <br />
+          Le mode live (conversation en direct avec Clara) tourne en local, on ne le met pas en ligne pour ne pas brûler nos crédits d&apos;IA.
+        </p>
+      )}
       {!STATIC && (
         <button onClick={onDemo} className="mt-5 text-sm text-muted underline-offset-4 hover:underline">
           démo enregistrée (secours)
