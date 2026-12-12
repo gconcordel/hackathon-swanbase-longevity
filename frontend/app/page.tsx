@@ -171,8 +171,8 @@ function Sparkline({ metric, revealed, upto }: { metric: Metric; revealed: boole
   const lo = Math.min(...all);
   const hi = Math.max(...all);
   const span = hi - lo || 1;
-  const W = 132;
-  const H = 34;
+  const W = 120;
+  const H = 26;
   const x = (i: number) => (i / HISTORY) * W;
   const y = (v: number) => H - 4 - ((v - lo) / span) * (H - 8);
   const base = metric.history.slice(0, 12);
@@ -204,8 +204,8 @@ function SignalCard({ signal, revealed, upto }: { signal: Signal; revealed: Set<
   const status = seen.length ? seen.reduce<Status>((s, m) => (RANK[m.status] > RANK[s] ? m.status : s), "stable") : null;
   const drifts = signal.metrics.map(driftIndex).filter((d): d is number => d !== null && d < upto);
   return (
-    <div className="rounded-2xl border border-[#e8e4dc] bg-white p-5 shadow-[0_10px_30px_-20px_rgba(40,60,50,0.25)]">
-      <div className="mb-4 flex items-start justify-between">
+    <div className="rounded-2xl border border-[#e8e4dc] bg-white px-4 py-3 shadow-[0_10px_30px_-20px_rgba(40,60,50,0.25)]">
+      <div className="mb-2 flex items-start justify-between">
         <div>
           <h3 className="text-[15px] font-medium text-ink">{signal.title}</h3>
           <p className="text-xs text-muted">{signal.hint}</p>
@@ -224,14 +224,14 @@ function SignalCard({ signal, revealed, upto }: { signal: Signal; revealed: Set<
           <span className="rounded-full bg-[#f3f1ec] px-2.5 py-1 text-xs text-muted">{upto < HISTORY ? "Analyse…" : "Stable sur 12 sem."}</span>
         )}
       </div>
-      <div className="space-y-3.5">
+      <div className="space-y-2">
         {signal.metrics.map((m) => {
           const on = revealed.has(m.id);
           return (
             <div key={m.id} className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="truncate text-[13px] text-[#4b463f]">{m.label}</p>
-                <p className="text-[11px] text-muted">réf. personnelle : {m.ref}</p>
+                <p className="truncate text-[13px] leading-tight text-[#4b463f]">{m.label}</p>
+                <p className="text-[11px] leading-tight text-muted">réf. {m.ref}</p>
               </div>
               <div className="flex items-center gap-3">
                 <Sparkline metric={m} revealed={on} upto={upto} />
@@ -432,6 +432,171 @@ function Report({ name, onCall, onBack }: { name: string; onCall: () => void; on
   );
 }
 
+const DEMO_SUMMARY =
+  "Depuis un mois, la mémoire et le langage de Robert s'écartent de sa normale : pauses plus longues en parlant, détails de l'appel précédent oubliés. Il sort moins et évoque moins ses proches. Aucune chute signalée.";
+const SLOTS = ["Jeu. 14 déc. · 10:30", "Lun. 18 déc. · 15:00", "Mar. 19 déc. · 09:15"];
+
+function Decisions({ name, summary, metrics, onBack, onHome }: { name: string; summary: string | null; metrics: Metric[]; onBack: () => void; onHome: () => void }) {
+  const text = summary ?? DEMO_SUMMARY;
+  const [message, setMessage] = useState(
+    `Bonjour Sophie, c'est aiön. J'ai appelé votre père ce matin : il va bien, mais depuis quelques semaines il cherche davantage ses mots et sort moins. Rien d'urgent. Je propose d'en parler au Dr Lefèvre, pourriez-vous l'appeler cette semaine ?`,
+  );
+  const [sent, setSent] = useState(false);
+  const [pdf, setPdf] = useState(false);
+  const [slot, setSlot] = useState<number | null>(null);
+  const [booked, setBooked] = useState(false);
+  const flagged = metrics.filter((m) => m.status !== "stable");
+
+  const card = "rise flex flex-col rounded-2xl border border-[#e8e4dc] bg-white p-6";
+  const label = "font-mono text-[11px] uppercase tracking-[0.14em] text-muted";
+  const done = (t: string) => (
+    <p className="word-in mt-auto flex items-center gap-2 pt-4 text-sm font-medium text-[#3d7562]">
+      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#4a8a73] text-[11px] text-white">✓</span>
+      {t}
+    </p>
+  );
+
+  return (
+    <>
+      <main className="relative z-10 min-h-screen bg-[#f6f7f5] print:hidden">
+        <header className="flex items-center justify-between border-b border-[#ebe7df] px-10 py-5">
+          <button onClick={onHome}>
+            <Wordmark />
+          </button>
+          <button onClick={onBack} className="text-sm text-muted hover:text-ink">
+            ← Revenir à l&apos;appel
+          </button>
+        </header>
+
+        <div className="mx-auto max-w-[1200px] px-10 pt-10">
+          <p className="rise font-mono text-xs uppercase tracking-[0.16em] text-muted">Après l&apos;appel de ce matin · {name} Martin</p>
+          <h1 className="rise mt-2 text-[2rem] font-light" style={{ animationDelay: "80ms" }}>
+            Que fait-on maintenant ?
+          </h1>
+          <div className="rise mt-5 flex gap-4 rounded-2xl border border-[#f1cdbf] bg-[#fdf4ef] px-6 py-4" style={{ animationDelay: "160ms" }}>
+            <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#d9623b]" />
+            <p className="text-[15px] leading-relaxed text-[#3a352f]">
+              {text} <span className="text-muted">Ce n&apos;est pas un diagnostic : c&apos;est une raison d&apos;en parler à son médecin.</span>
+            </p>
+          </div>
+
+          <div className="mt-6 grid grid-cols-3 gap-5">
+            <section className={card} style={{ animationDelay: "260ms" }}>
+              <p className={label}>1 · Prévenir un proche</p>
+              <h2 className="mt-2 text-lg text-ink">Sophie, sa fille</h2>
+              <textarea
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                disabled={sent}
+                rows={6}
+                className="mt-3 w-full resize-none rounded-xl border border-[#e8e4dc] bg-[#f6f7f5] p-3 text-sm leading-relaxed text-ink outline-none focus:border-[#4a8a73]"
+              />
+              {sent ? (
+                done("Envoyé à Sophie par SMS · 10:42")
+              ) : (
+                <button onClick={() => setSent(true)} className="mt-4 rounded-full bg-[#4a8a73] px-5 py-2.5 text-sm text-white transition hover:-translate-y-0.5">
+                  Envoyer par SMS
+                </button>
+              )}
+            </section>
+
+            <section className={card} style={{ animationDelay: "340ms" }}>
+              <p className={label}>2 · Informer le médecin</p>
+              <h2 className="mt-2 text-lg text-ink">Compte rendu pour le Dr Lefèvre</h2>
+              <ul className="mt-3 space-y-2 text-sm text-[#4b463f]">
+                <li>Synthèse des 23 derniers appels</li>
+                <li>{flagged.length} indicateurs hors de sa normale, avec la semaine de début</li>
+                <li>Contexte : antécédents, traitement, dernier MMSE</li>
+                <li>Extraits de l&apos;appel du jour</li>
+              </ul>
+              {pdf ? (
+                done("Compte rendu généré")
+              ) : null}
+              <button
+                onClick={() => {
+                  setPdf(true);
+                  setTimeout(() => window.print(), 50);
+                }}
+                className={`${pdf ? "mt-3" : "mt-auto"} rounded-full border border-[#e2ddd3] bg-white px-5 py-2.5 text-sm text-ink transition hover:-translate-y-0.5`}
+              >
+                {pdf ? "Télécharger à nouveau" : "Générer le PDF"}
+              </button>
+            </section>
+
+            <section className={card} style={{ animationDelay: "420ms" }}>
+              <p className={label}>3 · Prendre rendez-vous</p>
+              <h2 className="mt-2 text-lg text-ink">Consultation avec le Dr Lefèvre</h2>
+              <div className="mt-3 space-y-2">
+                {SLOTS.map((s, i) => (
+                  <button
+                    key={s}
+                    disabled={booked}
+                    onClick={() => setSlot(i)}
+                    className={`flex w-full items-center justify-between rounded-xl border px-4 py-2.5 text-sm transition ${slot === i ? "border-[#4a8a73] bg-[#e4eee9] text-[#3d7562]" : "border-[#e8e4dc] text-ink hover:bg-[#f6f7f5]"}`}
+                  >
+                    {s}
+                    <span className={`h-3.5 w-3.5 rounded-full border ${slot === i ? "border-[#4a8a73] bg-[#4a8a73]" : "border-[#c4bdb1]"}`} />
+                  </button>
+                ))}
+              </div>
+              {booked ? (
+                done(`Réservé · ${SLOTS[slot!]}. aiön le rappellera à ${name} vendredi.`)
+              ) : (
+                <button
+                  disabled={slot === null}
+                  onClick={() => setBooked(true)}
+                  className="mt-auto rounded-full bg-[#4a8a73] px-5 py-2.5 text-sm text-white transition enabled:hover:-translate-y-0.5 disabled:opacity-40"
+                >
+                  Réserver ce créneau
+                </button>
+              )}
+            </section>
+          </div>
+          <p className="mt-6 text-center text-xs text-muted">Démo : aucun message ni rendez-vous réel n&apos;est envoyé.</p>
+        </div>
+      </main>
+
+      <article className="hidden bg-white p-12 text-[13px] leading-relaxed text-black print:block">
+        <div className="flex items-baseline justify-between border-b border-black/20 pb-4">
+          <Wordmark className="text-3xl" />
+          <span>Compte rendu de suivi · 12 décembre</span>
+        </div>
+        <p className="mt-6">À l&apos;attention du Dr Lefèvre, médecin traitant</p>
+        <h1 className="mt-2 text-2xl">{name} Martin, 78 ans</h1>
+        <p>Hypertension traitée, diabète de type 2 · Amlodipine 5 mg, metformine 1 g · MMSE 28/30 (mars 2025)</p>
+        <h2 className="mt-6 font-semibold">Synthèse</h2>
+        <p>{text}</p>
+        <h2 className="mt-6 font-semibold">Indicateurs (23 appels, 2 par semaine, comparés à sa référence personnelle des 12 premières semaines)</h2>
+        <table className="mt-2 w-full border-collapse">
+          <thead>
+            <tr className="border-b border-black/30 text-left">
+              <th className="py-1">Indicateur</th>
+              <th>Référence</th>
+              <th>Appel du jour</th>
+              <th>Hors normale depuis</th>
+            </tr>
+          </thead>
+          <tbody>
+            {metrics.map((m) => {
+              const d = driftIndex(m);
+              return (
+                <tr key={m.id} className="border-b border-black/10">
+                  <td className="py-1">{m.label}</td>
+                  <td>{m.ref}</td>
+                  <td>{m.display}</td>
+                  <td>{d === null ? "—" : `semaine ${week(d)}`}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <h2 className="mt-6 font-semibold">Suggestion</h2>
+        <p>Évaluation cognitive (consultation mémoire). Ce document n&apos;est pas un diagnostic : il signale une évolution par rapport aux habitudes de la personne.</p>
+      </article>
+    </>
+  );
+}
+
 function useLiveCall(orbRef: React.RefObject<HTMLDivElement | null>, active: boolean) {
   const [phase, setPhase] = useState<Phase>("ringing");
   const [turns, setTurns] = useState<{ who: "aion" | "user"; text: string; tags?: string[]; wave?: Wave }[]>([]);
@@ -621,7 +786,7 @@ function useLiveCall(orbRef: React.RefObject<HTMLDivElement | null>, active: boo
 
 export default function CallDemo() {
   const [mode, setMode] = useState<Mode>("demo");
-  const [screen, setScreen] = useState<"home" | "report" | "call">("home");
+  const [screen, setScreen] = useState<"home" | "report" | "call" | "actions">("home");
   const [phase, setPhase] = useState<Phase>("ringing");
   const [step, setStep] = useState(0);
   const [playhead, setPlayhead] = useState(0);
@@ -817,6 +982,8 @@ export default function CallDemo() {
       />
     );
   if (screen === "report") return <Report name={name} onCall={() => setScreen("call")} onBack={restart} />;
+  if (screen === "actions")
+    return <Decisions name={name} summary={isLive ? live.summary : null} metrics={signals.flatMap((sg) => sg.metrics)} onBack={() => setScreen("call")} onHome={restart} />;
 
   return (
     <main className="relative z-10 flex h-screen flex-col bg-[#f6f7f5]">
@@ -960,25 +1127,18 @@ export default function CallDemo() {
             <h2 className="text-xs font-medium font-mono uppercase tracking-[0.16em] text-muted">Signaux suivis</h2>
             <p className="mt-1 text-xs text-muted">Comparés à la référence personnelle de {name} · 12 semaines</p>
           </div>
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
+          <div className="min-h-0 flex-1 space-y-3 overflow-hidden">
             {view.phase === "ended" && (!isLive || live.summary) && (
-              <div className="word-in rounded-2xl border border-[#f1cdbf] bg-[#fdf4ef] p-5">
-                <p className="text-[11px] font-medium font-mono uppercase tracking-[0.14em] text-[#b14a27]">Synthèse de l&apos;appel</p>
-                {isLive ? (
-                  <p className="mt-2 text-[14px] leading-relaxed text-[#3a352f]">{live.summary}</p>
-                ) : (
-                  <>
-                    <p className="mt-2 text-[14px] leading-relaxed text-[#3a352f]">
-                      Mémoire et langage dérivent depuis <strong>6 semaines</strong> : pauses deux fois plus longues, détails des appels précédents oubliés. Moins de sorties et de proches cités.
-                    </p>
-                    <p className="mt-2 text-[13px] text-[#6b655c]">Suggestion : proposer une consultation mémoire au médecin traitant. Ceci n&apos;est pas un diagnostic.</p>
-                  </>
-                )}
-                <div className="mt-4 flex gap-2">
-                  <button className="rounded-full bg-ink px-4 py-2 text-sm text-white">Envoyer au Dr Morel</button>
-                  <button className="rounded-full border border-[#e2ddd3] bg-white px-4 py-2 text-sm text-ink">Prévenir Sophie (fille)</button>
-                </div>
-              </div>
+              <button
+                onClick={() => setScreen("actions")}
+                className="word-in flex w-full items-center justify-between rounded-2xl bg-[#4a8a73] px-5 py-3.5 text-left text-white shadow-[0_16px_32px_-18px_rgba(74,138,115,0.9)] transition hover:-translate-y-0.5"
+              >
+                <span>
+                  <span className="block text-[15px] font-medium">Appel terminé</span>
+                  <span className="block text-sm text-white/80">Voir la synthèse et décider de la suite</span>
+                </span>
+                <span className="text-xl">→</span>
+              </button>
             )}
             {signals.map((s) => (
               <SignalCard key={s.id} signal={s} revealed={view.revealed} upto={HISTORY} />
