@@ -150,7 +150,6 @@ TOOL_SCHEMAS = [
         "name": "get_overview",
         "description": "Vue d'ensemble du patient : nombre de bilans, période couverte, alertes actuelles (déjà ajustées au contexte déclaré). Appeler en premier.",
         "input_schema": {"type": "object", "properties": {}, "required": [], "additionalProperties": False},
-        "strict": True,
     },
     {
         "name": "get_trajectory",
@@ -161,7 +160,6 @@ TOOL_SCHEMAS = [
             "required": ["marker"],
             "additionalProperties": False,
         },
-        "strict": True,
     },
     {
         "name": "record_context",
@@ -178,13 +176,11 @@ TOOL_SCHEMAS = [
             "required": ["factor", "details"],
             "additionalProperties": False,
         },
-        "strict": True,
     },
     {
         "name": "generate_letter",
         "description": "Génère la lettre destinée au médecin traitant (courbes, signaux, examens de confirmation). À appeler quand le patient l'accepte.",
         "input_schema": {"type": "object", "properties": {}, "required": [], "additionalProperties": False},
-        "strict": True,
     },
 ]
 
@@ -194,3 +190,9 @@ TOOL_FUNCTIONS = {
     "record_context": record_context,
     "generate_letter": generate_letter,
 }
+
+
+MISTRAL_TOOLS = [
+    {"type": "function", "function": {"name": t["name"], "description": t["description"], "parameters": t["input_schema"]}}
+    for t in TOOL_SCHEMAS
+]

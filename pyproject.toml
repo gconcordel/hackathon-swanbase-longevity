@@ -9,7 +9,6 @@ dependencies = [
   "numpy",
   "scipy",
   "python-dotenv",
-  "anthropic",
   "mistralai",
   "reportlab",
   "pypdf",

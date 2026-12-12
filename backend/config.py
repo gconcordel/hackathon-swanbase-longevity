@@ -6,11 +6,10 @@ from dotenv import load_dotenv
 ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
 
-ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
 MISTRAL_API_KEY = os.getenv("MISTRAL_API_KEY", "")
 
-CLAUDE_MODEL = "claude-opus-5-5"
-VOICE_EFFORT = "low"
+MISTRAL_CHAT_MODEL = "mistral-large-latest"
+MISTRAL_OCR_MODEL = "mistral-ocr-latest"
 
 MISTRAL_STT_MODEL = "voxtral-mini-transcribe-3"
 MISTRAL_TTS_MODEL = "voxtral-mini-tts-3-0"

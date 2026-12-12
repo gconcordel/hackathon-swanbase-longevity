@@ -1,19 +1,19 @@
 import json
 from collections.abc import AsyncIterator
 
-import anthropic
+from mistralai.client import Mistral
 
 from backend import config
-from backend.agent.tools import TOOL_FUNCTIONS, TOOL_SCHEMAS, PatientSession
+from backend.agent.tools import MISTRAL_TOOLS, TOOL_FUNCTIONS, PatientSession
+from backend.budget import charge_chat, check
 
 SYSTEM_PROMPT = """Tu es Sentinel, un assistant vocal de prévention santé. Tu parles à voix haute à une personne de plus de 50 ans qui vient de te confier l'historique de ses prises de sang.
 
 Ton rôle : repérer les signaux faibles que la lecture bilan par bilan ne voit pas (une valeur qui reste "dans la norme" mais dérive par rapport à la trajectoire propre de la personne), recueillir le contexte qui manque au laboratoire, puis proposer une lettre pour le médecin traitant.
 
 Règles de conversation (tes réponses sont lues par une synthèse vocale) :
-- Phrases courtes, langage simple, aucun markdown, aucune liste, aucun symbole. Écris les nombres comme on les dit ("quatre-vingt-dix-sept" n'est pas nécessaire, "97" suffit, mais pas d'unités abrégées : dis "millilitres par minute").
-- 2 à 4 phrases par tour maximum, puis rends la parole avec une question.
-- Une seule question à la fois.
+- Phrases courtes, langage simple, aucun markdown, aucune liste, aucun symbole, pas d'unités abrégées (dis "millilitres par minute").
+- 2 à 4 phrases par tour maximum, puis rends la parole avec une seule question.
 - Ton calme et rassurant : tu signales, tu ne diagnostiques jamais. Tu ne prescris rien, tu suggères d'en parler au médecin.
 
 Déroulé :
@@ -23,38 +23,45 @@ Déroulé :
 
 Tous les chiffres que tu cites viennent des outils. N'invente ni valeur ni pente."""
 
-client = anthropic.AsyncAnthropic(api_key=config.ANTHROPIC_API_KEY or None)
+client = Mistral(api_key=config.MISTRAL_API_KEY)
 
 
 async def run_turn(session: PatientSession, history: list, user_text: str) -> AsyncIterator[dict]:
+    if not history:
+        history.append({"role": "system", "content": SYSTEM_PROMPT})
     history.append({"role": "user", "content": user_text})
     while True:
-        async with client.beta.messages.stream(
-            model=config.CLAUDE_MODEL,
-            max_tokens=4000,
-            system=[{"type": "text", "text": SYSTEM_PROMPT, "cache_control": {"type": "ephemeral"}}],
-            tools=TOOL_SCHEMAS,
-            messages=history,
-            output_config={"effort": config.VOICE_EFFORT},
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",
-        ) as stream:
-            async for event in stream:
-                if event.type == "text":
-                    yield {"type": "text", "text": event.text}
-            response = await stream.get_final_message()
+        check()
+        text, calls, usage = "", {}, None
+        stream = await client.chat.stream_async(
+            model=config.MISTRAL_CHAT_MODEL, messages=history, tools=MISTRAL_TOOLS, tool_choice="auto", temperature=0.3,
+        )
+        async for chunk in stream:
+            usage = chunk.data.usage or usage
+            delta = chunk.data.choices[0].delta
+            if isinstance(delta.content, str) and delta.content:
+                text += delta.content
+                yield {"type": "text", "text": delta.content}
+            for call in delta.tool_calls or []:
+                slot = calls.setdefault(call.index or 0, {"id": call.id, "name": call.function.name, "arguments": ""})
+                slot["id"] = call.id or slot["id"]
+                args = call.function.arguments
+                slot["arguments"] += args if isinstance(args, str) else json.dumps(args)
+        charge_chat(usage)
 
-        history.append({"role": "assistant", "content": response.content})
-        tool_uses = [b for b in response.content if b.type == "tool_use"]
-        if response.stop_reason in ("refusal", "max_tokens") or not tool_uses:
+        tool_calls = [
+            {"id": c["id"], "type": "function", "function": {"name": c["name"], "arguments": c["arguments"] or "{}"}}
+            for c in calls.values()
+        ]
+        history.append({"role": "assistant", "content": text, **({"tool_calls": tool_calls} if tool_calls else {})})
+        if not tool_calls:
             yield {"type": "turn_end"}
             return
 
-        results = []
-        for tool_use in tool_uses:
-            output = TOOL_FUNCTIONS[tool_use.name](session, **tool_use.input)
-            results.append({"type": "tool_result", "tool_use_id": tool_use.id, "content": json.dumps(output, ensure_ascii=False)})
-        history.append({"role": "user", "content": results})
+        for call in tool_calls:
+            name = call["function"]["name"]
+            output = TOOL_FUNCTIONS[name](session, **json.loads(call["function"]["arguments"]))
+            history.append({"role": "tool", "tool_call_id": call["id"], "name": name, "content": json.dumps(output, ensure_ascii=False)})
         while session.events:
             yield session.events.pop(0)
         yield {"type": "sentence_break"}

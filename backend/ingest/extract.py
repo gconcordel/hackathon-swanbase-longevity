@@ -2,13 +2,14 @@ import asyncio
 import base64
 import json
 
-import anthropic
+from mistralai.client import Mistral
 
 from backend import config
+from backend.budget import OCR_USD_PER_PAGE, charge, charge_chat, check
 
 ANALYTES = ["creatinine", "alt", "ast", "platelets", "glucose", "tg", "hdl"]
 
-# Claude reads value + unit as printed; unit conversion stays deterministic in Python.
+# The LLM copies value + unit as printed; unit conversion stays deterministic in Python.
 TO_CANONICAL = {
     "creatinine": {"mg/dl": 1, "µmol/l": 1 / 88.4, "umol/l": 1 / 88.4, "μmol/l": 1 / 88.4},
     "glucose": {"mg/dl": 1, "g/l": 100, "mmol/l": 18.016},
@@ -37,11 +38,14 @@ SCHEMA = {
     "additionalProperties": False,
 }
 
-PROMPT = """Extrais de ce compte rendu de biologie médicale les résultats du prélèvement (pas les antériorités ni les valeurs de référence) :
+PROMPT = """Voici le texte d'un compte rendu de biologie médicale. Extrais les résultats DU PRÉLÈVEMENT (pas la colonne antériorité, pas les valeurs de référence) :
 creatinine (créatinine sanguine), alt (ALAT / ALT / TGP), ast (ASAT / AST / TGO), platelets (plaquettes), glucose (glycémie à jeun), tg (triglycérides), hdl (HDL-cholestérol).
-Recopie la valeur numérique (point décimal) et l'unité exactement comme imprimée. Si une analyse est absente, value et unit valent null."""
+Attention : l'ordre des colonnes varie selon le laboratoire, lis l'en-tête du tableau pour savoir quelle colonne est le résultat.
+Recopie la valeur (point décimal) et l'unité exactement comme imprimée. Si une analyse est absente, value et unit valent null.
 
-client = anthropic.AsyncAnthropic(api_key=config.ANTHROPIC_API_KEY or None)
+"""
+
+client = Mistral(api_key=config.MISTRAL_API_KEY)
 
 
 def to_canonical(analyte: str, value: float | None, unit: str | None) -> float | None:
@@ -52,19 +56,22 @@ def to_canonical(analyte: str, value: float | None, unit: str | None) -> float |
 
 
 async def extract_pdf(pdf: bytes) -> dict:
-    response = await client.messages.create(
-        model=config.CLAUDE_MODEL,
-        max_tokens=2000,
-        output_config={"effort": "low", "format": {"type": "json_schema", "schema": SCHEMA}},
-        messages=[{
-            "role": "user",
-            "content": [
-                {"type": "document", "source": {"type": "base64", "media_type": "application/pdf", "data": base64.standard_b64encode(pdf).decode()}},
-                {"type": "text", "text": PROMPT},
-            ],
-        }],
+    check()
+    ocr = await client.ocr.process_async(
+        model=config.MISTRAL_OCR_MODEL,
+        document={"type": "document_url", "document_url": "data:application/pdf;base64," + base64.standard_b64encode(pdf).decode()},
+        table_format="markdown",
     )
-    raw = json.loads(next(b.text for b in response.content if b.type == "text"))
+    charge(len(ocr.pages) * OCR_USD_PER_PAGE)
+    text = "\n\n".join(page.markdown + "".join(f"\n{t.content}" for t in (page.tables or [])) for page in ocr.pages)
+    response = await client.chat.complete_async(
+        model=config.MISTRAL_CHAT_MODEL,
+        messages=[{"role": "user", "content": PROMPT + text}],
+        response_format={"type": "json_schema", "json_schema": {"name": "bilan", "schema": SCHEMA, "strict": True}},
+        temperature=0,
+    )
+    charge_chat(response.usage)
+    raw = json.loads(response.choices[0].message.content)
     return {
         "date": raw["date_prelevement"],
         "birth_date": raw["date_naissance"],
@@ -75,4 +82,10 @@ async def extract_pdf(pdf: bytes) -> dict:
 
 
 async def extract_many(pdfs: list[bytes]) -> list[dict]:
-    return await asyncio.gather(*(extract_pdf(p) for p in pdfs))
+    limit = asyncio.Semaphore(4)
+
+    async def one(pdf):
+        async with limit:
+            return await extract_pdf(pdf)
+
+    return await asyncio.gather(*(one(p) for p in pdfs))
