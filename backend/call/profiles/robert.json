@@ -1,0 +1,33 @@
+{
+  "id": "robert",
+  "prenom": "Robert",
+  "age": 78,
+  "situation": "Veuf, il vit seul à Lyon.",
+  "entourage": [
+    {"nom": "Sophie", "lien": "sa fille", "note": "passe le dimanche"},
+    {"nom": "Hugo", "lien": "son petit-fils, 14 ans", "note": "joue au rugby"},
+    {"nom": "Simone", "lien": "sa voisine", "note": "l'accompagne au marché le samedi matin"}
+  ],
+  "habitudes": ["le marché du samedi matin avec Simone", "le jardinage, surtout ses tulipes", "la visite de Sophie le dimanche"],
+  "aime_parler_de": ["son jardin", "Hugo et le rugby", "le marché"],
+  "sujets_delicats": ["sa santé : il n'aime pas être questionné directement"],
+  "a_prevenir": "sa fille Sophie",
+  "appels": "mardi et vendredi",
+  "dernier_appel": {
+    "jour": "vendredi dernier",
+    "notes": [
+      "Son petit-fils Hugo, 14 ans, devait jouer un match de rugby important samedi. Robert en était fier.",
+      "Il allait au marché le samedi matin avec sa voisine Simone.",
+      "Sa fille Sophie passe en général le dimanche.",
+      "Il jardine : il venait de planter des bulbes de tulipes."
+    ]
+  },
+  "a_rappeler": "le match de rugby de Hugo samedi",
+  "reference": {
+    "appels_mesures": 23,
+    "pause_moyenne_s": 0.8,
+    "vocabulaire_ttr": 0.78,
+    "proches_par_semaine": 4,
+    "sorties_par_semaine": 5
+  }
+}
