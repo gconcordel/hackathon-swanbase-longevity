@@ -7,8 +7,24 @@ import { Wordmark } from "./Wordmark";
 type Status = "stable" | "watch" | "signal";
 type Metric = { id: string; label: string; display: string; ref: string; history: number[]; today: number; status: Status };
 type Signal = { id: string; title: string; hint: string; metrics: Metric[] };
-type Step = { who: "aion" | "user"; text: string; reveals?: string[]; tags?: string[]; ms?: number };
+type Step = { who: "aion" | "user"; text: string; reveals?: string[]; tags?: string[]; ms?: number; pauses_ms?: number[] };
 type Phase = "ringing" | "live" | "ended";
+type Mode = "demo" | "live";
+type OrbState = "idle" | "speaking" | "listening";
+type LiveMetric = { display: string; today: number; status: Status };
+type Wave = { levels: number[]; pauses: { start: number; end: number }[] };
+type Envelope = Wave & { voicedCum: number[] };
+type Token = { word: string; mark: boolean };
+type Turn = { who: "aion" | "user"; tokens: Token[]; tags?: string[]; done: boolean; wave?: Wave; waveProgress?: number };
+
+const API = process.env.NEXT_PUBLIC_API ?? "http://localhost:8000";
+const FRAME_MS = 50;
+const VOICE_THRESHOLD = 0.015;
+const END_OF_TURN_MS = 1400;
+const MIN_PAUSE_MS = 250;
+const LABEL_PAUSE_MS = 700;
+const HISTORY = 23;
+const INTRO_TICK_MS = 360;
 
 const STATUS_STYLE: Record<Status, { label: string; dot: string; pill: string; stroke: string }> = {
   stable: { label: "Stable", dot: "bg-[#5f9c86]", pill: "bg-[#e7f2ec] text-[#3d7562]", stroke: "#5f9c86" },
@@ -18,8 +34,8 @@ const STATUS_STYLE: Record<Status, { label: string; dot: string; pill: string; s
 const RANK: Record<Status, number> = { stable: 0, watch: 1, signal: 2 };
 
 function series(start: number, end: number, noise: number, seed: number, driftFrom = 13): number[] {
-  return Array.from({ length: 23 }, (_, i) => {
-    const t = i < driftFrom ? 0 : (i - driftFrom) / (22 - driftFrom);
+  return Array.from({ length: HISTORY }, (_, i) => {
+    const t = i < driftFrom ? 0 : (i - driftFrom) / (HISTORY - 1 - driftFrom);
     const jitter = Math.sin(i * 12.9898 + seed * 78.233) * noise;
     return start + (end - start) * t + jitter;
   });
@@ -56,9 +72,16 @@ const SIGNALS: Signal[] = [
   },
 ];
 
+const DRIFT_NOTES: Record<string, string> = {
+  pauses: "les pauses en parlant s'allongent",
+  recall: "les détails de l'appel précédent s'effacent",
+  vocab: "le vocabulaire s'appauvrit",
+  people: "moins de proches cités",
+  outings: "moins de sorties dans la semaine",
+};
+
 const SCRIPT = scriptData as Step[];
 
-type Token = { word: string; mark: boolean };
 function tokenize(text: string): Token[] {
   return text.split(/(\[\[.*?\]\])/).flatMap((part) => {
     const mark = part.startsWith("[[");
@@ -66,37 +89,136 @@ function tokenize(text: string): Token[] {
   });
 }
 
-function Sparkline({ metric, revealed }: { metric: Metric; revealed: boolean }) {
-  const values = revealed ? [...metric.history, metric.today] : metric.history;
+function driftIndex(m: Metric): number | null {
+  if (m.status === "stable") return null;
+  const base = m.history.slice(0, 12);
+  const lo = Math.min(...base);
+  const hi = Math.max(...base);
+  const out = (v: number) => v < lo || v > hi;
+  for (let i = 12; i < m.history.length - 1; i++) if (out(m.history[i]) && out(m.history[i + 1])) return i;
+  return null;
+}
+const week = (i: number) => Math.floor(i / 2) + 1;
+const MILESTONES = SIGNALS.flatMap((s) => s.metrics)
+  .map((m) => ({ id: m.id, idx: driftIndex(m) }))
+  .filter((m): m is { id: string; idx: number } => m.idx !== null)
+  .sort((a, b) => a.idx - b.idx);
+
+const fmt = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+const fmtSec = (ms: number) => `${(ms / 1000).toFixed(1).replace(".", ",")} s`;
+
+const rms = (node: AnalyserNode) => {
+  const data = new Float32Array(node.fftSize);
+  node.getFloatTimeDomainData(data);
+  return Math.sqrt(data.reduce((acc, v) => acc + v * v, 0) / data.length);
+};
+
+function envelope(buffer: AudioBuffer): Envelope {
+  const data = buffer.getChannelData(0);
+  const size = Math.round((buffer.sampleRate * FRAME_MS) / 1000);
+  const levels: number[] = [];
+  for (let i = 0; i < data.length; i += size) {
+    let sum = 0;
+    const end = Math.min(i + size, data.length);
+    for (let j = i; j < end; j++) sum += data[j] * data[j];
+    levels.push(Math.sqrt(sum / (end - i)));
+  }
+  const peak = Math.max(...levels, 1e-4);
+  const voiced = levels.map((l) => l > peak * 0.08);
+  const first = voiced.indexOf(true);
+  const last = voiced.lastIndexOf(true);
+  const pauses: Wave["pauses"] = [];
+  let runStart: number | null = null;
+  for (let i = first; i <= last; i++) {
+    if (!voiced[i] && runStart === null) runStart = i;
+    if (voiced[i] && runStart !== null) {
+      if ((i - runStart) * FRAME_MS >= MIN_PAUSE_MS) pauses.push({ start: runStart, end: i });
+      runStart = null;
+    }
+  }
+  const voicedCum: number[] = [];
+  voiced.reduce((acc, v, i) => (voicedCum[i] = acc + (v ? 1 : 0)), 0);
+  return { levels, pauses, voicedCum };
+}
+
+function Waveform({ wave, progress = 1 }: { wave: Wave; progress?: number }) {
+  const n = wave.levels.length;
+  if (!n) return null;
+  const visible = Math.max(1, Math.round(n * Math.min(1, progress)));
+  const peak = Math.max(...wave.levels, 1e-4);
+  const stride = Math.max(1, Math.ceil(n / 110));
+  const inPause = (i: number) => wave.pauses.some((p) => i >= p.start && i < p.end);
+  const bars: { i: number; h: number }[] = [];
+  for (let i = 0; i < visible; i += stride) {
+    const level = Math.max(...wave.levels.slice(i, i + stride));
+    bars.push({ i, h: Math.max(0.05, Math.min(1, level / peak)) });
+  }
+  return (
+    <div className="relative mt-5 h-9">
+      <svg viewBox={`0 0 ${n} 40`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
+        {wave.pauses
+          .filter((p) => p.start < visible)
+          .map((p, k) => (
+            <rect key={k} x={p.start} y={0} width={Math.min(p.end, visible) - p.start} height={40} fill="#d9623b" opacity={(p.end - p.start) * FRAME_MS >= LABEL_PAUSE_MS ? 0.14 : 0.06} />
+          ))}
+        {bars.map((b) => (
+          <rect key={b.i} x={b.i} y={20 - b.h * 18} width={stride * 0.62} height={b.h * 36} fill={inPause(b.i) ? "#d8cfc3" : "#78b29b"} />
+        ))}
+      </svg>
+      {wave.pauses
+        .filter((p) => p.end <= visible && (p.end - p.start) * FRAME_MS >= LABEL_PAUSE_MS)
+        .map((p, k) => (
+          <span key={k} className="word-in absolute -top-4 -translate-x-1/2 whitespace-nowrap text-[10px] font-semibold text-[#b14a27]" style={{ left: `${((p.start + p.end) / 2 / n) * 100}%` }}>
+            {fmtSec((p.end - p.start) * FRAME_MS)}
+          </span>
+        ))}
+    </div>
+  );
+}
+
+function Sparkline({ metric, revealed, upto }: { metric: Metric; revealed: boolean; upto: number }) {
+  const values = [...metric.history.slice(0, upto), ...(revealed ? [metric.today] : [])];
   const all = [...metric.history, metric.today];
   const lo = Math.min(...all);
   const hi = Math.max(...all);
   const span = hi - lo || 1;
   const W = 132;
   const H = 34;
-  const x = (i: number) => (i / 23) * W;
+  const x = (i: number) => (i / HISTORY) * W;
   const y = (v: number) => H - 4 - ((v - lo) / span) * (H - 8);
   const base = metric.history.slice(0, 12);
   const bandTop = y(Math.max(...base));
   const bandBottom = y(Math.min(...base));
-  const color = revealed ? STATUS_STYLE[metric.status].stroke : "#b9b2a6";
+  const drift = driftIndex(metric);
+  const color = revealed ? STATUS_STYLE[metric.status].stroke : drift !== null && upto > drift ? "#d39a2e" : "#b9b2a6";
   return (
     <svg width={W + 6} height={H} className="overflow-visible">
       <rect x={0} y={bandTop - 2} width={W} height={Math.max(4, bandBottom - bandTop + 4)} rx={3} fill="#5f9c86" opacity={0.1} />
-      <polyline points={values.map((v, i) => `${x(i)},${y(v)}`).join(" ")} fill="none" stroke={color} strokeWidth={1.6} strokeLinejoin="round" strokeLinecap="round" />
-      {revealed && <circle cx={x(23)} cy={y(metric.today)} r={3.5} fill={color} stroke="white" strokeWidth={1.5} className="word-in" />}
+      {drift !== null && upto > drift && (
+        <g className="word-in">
+          <line x1={x(drift)} x2={x(drift)} y1={-2} y2={H} stroke="#d9623b" strokeDasharray="2 3" opacity={0.7} />
+          <text x={x(drift)} y={-5} textAnchor="middle" fontSize={9} fill="#b14a27" fontWeight={600}>
+            sem. {week(drift)}
+          </text>
+        </g>
+      )}
+      {values.length > 1 && (
+        <polyline points={values.map((v, i) => `${x(i)},${y(v)}`).join(" ")} fill="none" stroke={color} strokeWidth={1.6} strokeLinejoin="round" strokeLinecap="round" />
+      )}
+      {revealed && <circle cx={x(HISTORY)} cy={y(metric.today)} r={3.5} fill={color} stroke="white" strokeWidth={1.5} className="word-in" />}
     </svg>
   );
 }
 
-function SignalCard({ signal, revealed }: { signal: Signal; revealed: Set<string> }) {
+function SignalCard({ signal, revealed, upto }: { signal: Signal; revealed: Set<string>; upto: number }) {
   const seen = signal.metrics.filter((m) => revealed.has(m.id));
   const status = seen.length ? seen.reduce<Status>((s, m) => (RANK[m.status] > RANK[s] ? m.status : s), "stable") : null;
+  const drifts = signal.metrics.map(driftIndex).filter((d): d is number => d !== null && d < upto);
   return (
     <div className="rounded-2xl border border-[#e8e4dc] bg-white p-5 shadow-[0_10px_30px_-20px_rgba(40,60,50,0.25)]">
       <div className="mb-4 flex items-start justify-between">
         <div>
-          <h3 className="font-medium text-[15px] text-ink">{signal.title}</h3>
+          <h3 className="text-[15px] font-medium text-ink">{signal.title}</h3>
           <p className="text-xs text-muted">{signal.hint}</p>
         </div>
         {status ? (
@@ -104,8 +226,13 @@ function SignalCard({ signal, revealed }: { signal: Signal; revealed: Set<string
             <span className={`h-1.5 w-1.5 rounded-full ${STATUS_STYLE[status].dot}`} />
             {STATUS_STYLE[status].label}
           </span>
+        ) : drifts.length ? (
+          <span key="drift" className={`word-in inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_STYLE.watch.pill}`}>
+            <span className={`h-1.5 w-1.5 rounded-full ${STATUS_STYLE.watch.dot}`} />
+            Dérive depuis sem. {week(Math.min(...drifts))}
+          </span>
         ) : (
-          <span className="rounded-full bg-[#f3f1ec] px-2.5 py-1 text-xs text-muted">En attente</span>
+          <span className="rounded-full bg-[#f3f1ec] px-2.5 py-1 text-xs text-muted">{upto < HISTORY ? "Analyse…" : "Stable sur 12 sem."}</span>
         )}
       </div>
       <div className="space-y-3.5">
@@ -118,7 +245,7 @@ function SignalCard({ signal, revealed }: { signal: Signal; revealed: Set<string
                 <p className="text-[11px] text-muted">réf. personnelle : {m.ref}</p>
               </div>
               <div className="flex items-center gap-3">
-                <Sparkline metric={m} revealed={on} />
+                <Sparkline metric={m} revealed={on} upto={upto} />
                 <span
                   key={String(on)}
                   className={`w-16 text-right text-sm font-medium tabular-nums ${on ? "word-in" : "text-[#c4bdb1]"}`}
@@ -143,35 +270,18 @@ function PhoneIcon({ className }: { className?: string }) {
   );
 }
 
-const fmt = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
-
-const API = process.env.NEXT_PUBLIC_API ?? "http://localhost:8000";
-const VOICE_THRESHOLD = 0.015;
-const END_OF_TURN_MS = 1400;
-const MIN_PAUSE_MS = 250;
-
-type Mode = "demo" | "live";
-type OrbState = "idle" | "speaking" | "listening";
-type LiveMetric = { display: string; today: number; status: Status };
-type Turn = { who: "aion" | "user"; tokens: Token[]; tags?: string[]; done: boolean };
-
-const rms = (node: AnalyserNode) => {
-  const data = new Float32Array(node.fftSize);
-  node.getFloatTimeDomainData(data);
-  return Math.sqrt(data.reduce((acc, v) => acc + v * v, 0) / data.length);
-};
-
 function useLiveCall(orbRef: React.RefObject<HTMLDivElement | null>, active: boolean) {
   const [phase, setPhase] = useState<Phase>("ringing");
-  const [turns, setTurns] = useState<{ who: "aion" | "user"; text: string; tags?: string[] }[]>([]);
+  const [turns, setTurns] = useState<{ who: "aion" | "user"; text: string; tags?: string[]; wave?: Wave }[]>([]);
   const [metrics, setMetrics] = useState<Record<string, LiveMetric>>({});
   const [summary, setSummary] = useState<string | null>(null);
   const [orb, setOrb] = useState<OrbState>("idle");
   const [seconds, setSeconds] = useState(0);
+  const [recordingWave, setRecordingWave] = useState<Wave | null>(null);
   const r = useRef<{
     ws?: WebSocket; ctx?: AudioContext; out?: AnalyserNode; mic?: AnalyserNode; stream?: MediaStream; next: number;
-    recorder?: MediaRecorder; awaiting: boolean; ending: boolean; agentOpen: boolean;
-    vad?: { started: boolean; lastVoice: number; silenceFrom: number | null; pauses: number[]; at: number };
+    recorder?: MediaRecorder; awaiting: boolean; ending: boolean; agentOpen: boolean; lastWave?: Wave;
+    vad?: { started: boolean; lastVoice: number; lastVoiceFrame: number; firstVoiceFrame: number; silenceFrom: number | null; silenceFrame: number; pauses: number[]; at: number; levels: number[]; spans: Wave["pauses"] };
   }>({ next: 0, awaiting: false, ending: false, agentOpen: false });
 
   const stopRecording = useCallback(() => {
@@ -181,8 +291,6 @@ function useLiveCall(orbRef: React.RefObject<HTMLDivElement | null>, active: boo
 
   const teardown = useCallback(() => {
     const s = r.current;
-    s.awaiting = false;
-    s.ending = false;
     if (s.recorder?.state === "recording") {
       s.recorder.onstop = null;
       s.recorder.stop();
@@ -200,6 +308,7 @@ function useLiveCall(orbRef: React.RefObject<HTMLDivElement | null>, active: boo
     setMetrics({});
     setSummary(null);
     setSeconds(0);
+    setRecordingWave(null);
   }, [teardown]);
 
   useEffect(() => () => teardown(), [teardown]);
@@ -217,7 +326,8 @@ function useLiveCall(orbRef: React.RefObject<HTMLDivElement | null>, active: boo
       if (!s.ctx || !s.out || !s.mic || !s.stream) return;
       const playing = s.ctx.currentTime < s.next + 0.25;
       const recording = s.recorder?.state === "recording";
-      orbRef.current?.style.setProperty("--level", Math.min(1, playing ? rms(s.out) * 7 : recording ? rms(s.mic) * 5 : 0).toFixed(3));
+      const micLevel = rms(s.mic);
+      orbRef.current?.style.setProperty("--level", Math.min(1, playing ? rms(s.out) * 7 : recording ? micLevel * 5 : 0).toFixed(3));
       setOrb(playing ? "speaking" : recording ? "listening" : "idle");
 
       if (s.awaiting && !playing && !recording) {
@@ -231,29 +341,50 @@ function useLiveCall(orbRef: React.RefObject<HTMLDivElement | null>, active: boo
         const rec = new MediaRecorder(s.stream, { mimeType: "audio/webm" });
         rec.ondataavailable = (e) => chunks.push(e.data);
         rec.onstop = async () => {
-          const pauses = s.vad?.pauses ?? [];
-          s.ws?.send(JSON.stringify({ type: "audio_meta", pauses_ms: pauses }));
+          const v = s.vad;
+          if (v) {
+            const from = Math.max(0, v.firstVoiceFrame);
+            s.lastWave = {
+              levels: v.levels.slice(from, v.lastVoiceFrame + 1),
+              pauses: v.spans.map((p) => ({ start: p.start - from, end: p.end - from })),
+            };
+          }
+          setRecordingWave(null);
+          s.ws?.send(JSON.stringify({ type: "audio_meta", pauses_ms: v?.pauses ?? [] }));
           s.ws?.send(await new Blob(chunks, { type: "audio/webm" }).arrayBuffer());
         };
         rec.start();
         s.recorder = rec;
-        s.vad = { started: false, lastVoice: 0, silenceFrom: null, pauses: [], at: performance.now() };
+        s.vad = { started: false, lastVoice: 0, lastVoiceFrame: 0, firstVoiceFrame: -1, silenceFrom: null, silenceFrame: 0, pauses: [], at: performance.now(), levels: [], spans: [] };
         return;
       }
       if (recording && s.vad) {
         const now = performance.now();
         const v = s.vad;
-        if (rms(s.mic) > VOICE_THRESHOLD) {
-          if (v.started && v.silenceFrom !== null && now - v.silenceFrom >= MIN_PAUSE_MS) v.pauses.push(Math.round(now - v.silenceFrom));
+        const frame = v.levels.length;
+        v.levels.push(micLevel);
+        if (micLevel > VOICE_THRESHOLD) {
+          if (v.started && v.silenceFrom !== null && now - v.silenceFrom >= MIN_PAUSE_MS) {
+            v.pauses.push(Math.round(now - v.silenceFrom));
+            v.spans.push({ start: v.silenceFrame, end: frame });
+          }
+          if (!v.started) v.firstVoiceFrame = frame;
           v.started = true;
           v.silenceFrom = null;
           v.lastVoice = now;
+          v.lastVoiceFrame = frame;
         } else if (v.started && v.silenceFrom === null) {
           v.silenceFrom = now;
+          v.silenceFrame = frame;
+        }
+        if (v.started) {
+          const from = v.firstVoiceFrame;
+          const open = v.silenceFrom !== null && now - v.silenceFrom >= MIN_PAUSE_MS ? [{ start: v.silenceFrame - from, end: frame - from }] : [];
+          setRecordingWave({ levels: v.levels.slice(from), pauses: [...v.spans.map((p) => ({ start: p.start - from, end: p.end - from })), ...open] });
         }
         if ((v.started && now - v.lastVoice > END_OF_TURN_MS) || now - v.at > 30_000) stopRecording();
       }
-    }, 50);
+    }, FRAME_MS);
     return () => clearInterval(loop);
   }, [active, phase, orbRef, stopRecording]);
 
@@ -295,7 +426,10 @@ function useLiveCall(orbRef: React.RefObject<HTMLDivElement | null>, active: boo
           return [...prev, { who: "aion", text: msg.text }];
         });
       }
-      if (msg.type === "transcript") setTurns((prev) => [...prev, { who: "user", text: msg.text || "…" }]);
+      if (msg.type === "transcript") {
+        const wave = s.lastWave;
+        setTurns((prev) => [...prev, { who: "user", text: msg.text || "…", wave }]);
+      }
       if (msg.type === "analysis") {
         setMetrics(msg.metrics);
         setTurns((prev) => {
@@ -320,27 +454,45 @@ function useLiveCall(orbRef: React.RefObject<HTMLDivElement | null>, active: boo
     setPhase("ended");
   };
 
-  return { phase, turns, metrics, summary, orb, seconds, pickUp, hangUp, reset, endTurn: stopRecording };
+  return { phase, turns, metrics, summary, orb, seconds, recordingWave, pickUp, hangUp, reset, endTurn: stopRecording };
 }
 
 export default function CallDemo() {
   const [mode, setMode] = useState<Mode>("demo");
+  const [intro, setIntro] = useState({ at: 0, running: false, done: false });
   const [phase, setPhase] = useState<Phase>("ringing");
   const [step, setStep] = useState(0);
-  const [shown, setShown] = useState(0);
+  const [playhead, setPlayhead] = useState(0);
   const [thinking, setThinking] = useState(false);
   const [revealed, setRevealed] = useState<Set<string>>(new Set());
   const [seconds, setSeconds] = useState(0);
+  const [envs, setEnvs] = useState<Envelope[] | null>(null);
   const orbRef = useRef<HTMLDivElement | null>(null);
   const audioRef = useRef<{ ctx: AudioContext; analyser: AnalyserNode; buffers: AudioBuffer[]; source?: AudioBufferSourceNode } | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   const tokens = useMemo(() => SCRIPT.map((s) => tokenize(s.text)), []);
   const live = useLiveCall(orbRef, mode === "live");
   const isLive = mode === "live";
-
   const current = SCRIPT[step];
-  const speaking = phase === "live" && !thinking && current && shown < tokens[step].length;
-  const demoOrb = phase !== "live" || thinking ? "idle" : current.who === "aion" ? "speaking" : "listening";
+
+  const shownFor = (i: number, t: number) => {
+    const env = envs?.[i];
+    if (!env) return tokens[i].length;
+    const total = env.voicedCum.at(-1) || 1;
+    const frame = Math.min(env.voicedCum.length - 1, Math.floor((t * 1000) / FRAME_MS));
+    return Math.ceil((tokens[i].length * (frame < 0 ? 0 : env.voicedCum[frame])) / total);
+  };
+  const speaking = phase === "live" && !thinking;
+  const shown = speaking ? shownFor(step, playhead) : tokens[step].length;
+  const demoOrb: OrbState = !speaking ? "idle" : current.who === "aion" ? "speaking" : "listening";
+
+  useEffect(() => {
+    if (!intro.running) return;
+    const t = setInterval(() => {
+      setIntro((s) => (s.at >= HISTORY ? { at: HISTORY, running: false, done: true } : { ...s, at: s.at + 1 }));
+    }, INTRO_TICK_MS);
+    return () => clearInterval(t);
+  }, [intro.running]);
 
   useEffect(() => {
     if (phase !== "live") return;
@@ -351,44 +503,45 @@ export default function CallDemo() {
   useEffect(() => {
     const audio = audioRef.current;
     if (phase !== "live" || thinking || !audio) return;
+    const buffer = audio.buffers[step];
     const source = audio.ctx.createBufferSource();
-    source.buffer = audio.buffers[step];
+    source.buffer = buffer;
     source.connect(audio.analyser);
+    const startedAt = audio.ctx.currentTime;
     source.start();
     audio.source = source;
-    return () => source.stop();
+    const tick = setInterval(() => {
+      const t = audio.ctx.currentTime - startedAt;
+      setPlayhead(t);
+      if (t < buffer.duration + 0.25) return;
+      clearInterval(tick);
+      const s = SCRIPT[step];
+      if (s.reveals) setRevealed((r) => new Set([...r, ...s.reveals!]));
+      if (step === SCRIPT.length - 1) return setPhase("ended");
+      setThinking(true);
+    }, 80);
+    return () => {
+      clearInterval(tick);
+      source.stop();
+    };
   }, [phase, thinking, step]);
 
   useEffect(() => {
-    if (phase !== "live" || thinking) return;
-    const words = tokens[step];
-    if (shown < words.length) {
-      const prev = words[shown - 1]?.word ?? "";
-      const base = current.who === "aion" ? 300 : 380;
-      const pause = current.who === "user" && /…$/.test(prev) ? 900 : /[.,?]$/.test(prev) ? 220 : 0;
-      const t = setTimeout(() => setShown((n) => n + 1), current.ms ? current.ms / words.length : base + pause);
-      return () => clearTimeout(t);
-    }
-    const t = setTimeout(() => {
-      if (current.reveals) setRevealed((r) => new Set([...r, ...current.reveals!]));
-      if (step === SCRIPT.length - 1) return setPhase("ended");
-      setThinking(true);
-      setTimeout(() => {
-        setThinking(false);
-        setStep((s) => s + 1);
-        setShown(0);
-      }, current.who === "user" ? 900 : 500);
-    }, current.ms ? 250 : 500);
-    return () => clearTimeout(t);
-  }, [phase, thinking, shown, step, tokens, current]);
+    if (!thinking) return;
+    const gap = setTimeout(() => {
+      setThinking(false);
+      setStep((n) => n + 1);
+      setPlayhead(0);
+    }, SCRIPT[step].who === "user" ? 900 : 450);
+    return () => clearTimeout(gap);
+  }, [thinking, step]);
 
   useEffect(() => {
     if (isLive) return;
     let frame = 0;
-    const tick = (t: number) => {
+    const tick = () => {
       const analyser = audioRef.current?.analyser;
-      let level = speaking ? (current.who === "aion" ? 0.35 : 0.15) + 0.4 * Math.abs(Math.sin(t / 110) * Math.sin(t / 47)) : 0;
-      if (analyser) level = Math.min(1, rms(analyser) * (current?.who === "aion" ? 7 : 4));
+      const level = analyser && speaking ? Math.min(1, rms(analyser) * (current.who === "aion" ? 7 : 4)) : 0;
       orbRef.current?.style.setProperty("--level", level.toFixed(3));
       frame = requestAnimationFrame(tick);
     };
@@ -406,24 +559,35 @@ export default function CallDemo() {
         SCRIPT.map((_, i) => fetch(`/demo/${i}.wav`).then((res) => res.arrayBuffer()).then((b) => ctx.decodeAudioData(b))),
       );
       audioRef.current = { ctx, analyser, buffers };
+      setEnvs(buffers.map(envelope));
     }
     await audioRef.current.ctx.resume();
     setPhase("live");
+  };
+
+  const demoHangUp = () => {
+    audioRef.current?.source?.stop();
+    setPhase("ended");
   };
 
   const demoReset = () => {
     audioRef.current?.source?.stop();
     setPhase("ringing");
     setStep(0);
-    setShown(0);
+    setPlayhead(0);
     setThinking(false);
     setRevealed(new Set());
     setSeconds(0);
   };
 
-  const switchMode = (next: Mode) => {
+  const restart = () => {
     demoReset();
     live.reset();
+    setIntro({ at: 0, running: false, done: false });
+  };
+
+  const switchMode = (next: Mode) => {
+    restart();
     setMode(next);
   };
 
@@ -444,35 +608,45 @@ export default function CallDemo() {
         phase: live.phase,
         seconds: live.seconds,
         orb: live.orb,
-        turns: live.turns.map<Turn>((t) => ({ who: t.who, tokens: tokenize(t.text), tags: t.tags, done: true })),
+        turns: [
+          ...live.turns.map<Turn>((t) => ({ who: t.who, tokens: tokenize(t.text), tags: t.tags, done: true, wave: t.wave })),
+          ...(live.recordingWave ? [{ who: "user" as const, tokens: [{ word: "…", mark: false }], done: false, wave: live.recordingWave }] : []),
+        ],
         revealed: new Set(Object.keys(live.metrics)),
         caption: [...live.turns].reverse().find((t) => t.who === "aion")?.text ?? "",
       }
     : {
         phase,
         seconds,
-        orb: demoOrb as OrbState,
-        turns: (phase === "ringing" ? [] : SCRIPT.slice(0, step + 1)).map<Turn>((s, i) => ({
-          who: s.who,
-          tokens: i === step && phase === "live" ? tokens[i].slice(0, shown) : tokens[i],
-          tags: s.tags,
-          done: i < step || phase === "ended" || shown >= tokens[i].length,
-        })),
+        orb: demoOrb,
+        turns: (phase === "ringing" ? [] : SCRIPT.slice(0, step + 1)).map<Turn>((s, i) => {
+          const active = i === step && speaking;
+          const env = envs?.[i];
+          return {
+            who: s.who,
+            tokens: active ? tokens[i].slice(0, shown) : tokens[i],
+            tags: s.tags,
+            done: !active,
+            wave: s.who === "user" ? env : undefined,
+            waveProgress: active && env ? (playhead * 1000) / FRAME_MS / env.levels.length : 1,
+          };
+        }),
         revealed,
-        caption: phase === "live" && current ? tokens[step].slice(0, shown).map((t) => t.word).join(" ") : "",
+        caption: speaking ? tokens[step].slice(0, shown).map((t) => t.word).join(" ") : "",
       };
-  const demoHangUp = () => {
-    audioRef.current?.source?.stop();
-    setPhase("ended");
-  };
   const signals = isLive
     ? SIGNALS.map((s) => ({ ...s, metrics: s.metrics.map((m) => (live.metrics[m.id] ? { ...m, ...live.metrics[m.id] } : m)) }))
     : SIGNALS;
-  const turnCount = view.turns.reduce((n, t) => n + t.tokens.length, 0);
+  const scrollKey = view.turns.reduce((n, t) => n + t.tokens.length + (t.wave ? Math.round((t.waveProgress ?? 1) * 10) : 0), 0);
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
-  }, [turnCount]);
+  }, [scrollKey]);
+
+  const tagsFor = (t: Turn) => {
+    const longest = Math.max(0, ...(t.wave?.pauses ?? []).map((p) => (p.end - p.start) * FRAME_MS));
+    return [...(longest >= LABEL_PAUSE_MS ? [`pause ${fmtSec(longest)}`] : []), ...(t.tags ?? []).filter((tag) => !tag.startsWith("pause"))];
+  };
 
   return (
     <main className="relative z-10 flex h-screen flex-col bg-[#f7f6f2]">
@@ -497,7 +671,7 @@ export default function CallDemo() {
               </button>
             ))}
           </div>
-          <button onClick={isLive ? live.reset : demoReset} className="rounded-full border border-[#e2ddd3] bg-white px-4 py-1.5 text-ink transition hover:border-[#5f9c86]">
+          <button onClick={restart} className="rounded-full border border-[#e2ddd3] bg-white px-4 py-1.5 text-ink transition hover:border-[#5f9c86]">
             Rejouer
           </button>
         </div>
@@ -505,102 +679,150 @@ export default function CallDemo() {
 
       <div className="mx-auto grid min-h-0 w-full max-w-[1440px] flex-1 grid-cols-[1fr_340px_1fr] gap-10 px-10 py-8">
         <section className="flex min-h-0 flex-col">
-          <div className="mb-5 flex items-center justify-between">
-            <h2 className="text-xs font-medium uppercase tracking-[0.16em] text-muted">Conversation</h2>
-            {view.phase === "live" && (
-              <span className="flex items-center gap-2 text-xs text-[#3d7562]">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#5f9c86]" /> transcription en direct
-              </span>
-            )}
-          </div>
-          <div ref={listRef} className="min-h-0 flex-1 space-y-5 overflow-y-auto pr-2">
-            {view.turns.length === 0 && (
-              <p className="pt-10 text-center text-sm text-muted">
-                {isLive ? "Décrochez, puis répondez à voix haute comme Robert. aiön détecte seul la fin de vos phrases." : "L'appel n'a pas encore commencé."}
-              </p>
-            )}
-            {view.turns.map((t, i) =>
-              !t.tokens.length ? null : t.who === "aion" ? (
-                <div key={i} className="border-l-2 border-[#9cc8b6] pl-4">
-                  <p className="mb-1 text-[11px] font-medium uppercase tracking-[0.14em] text-[#3d7562]">aiön</p>
-                  <p className="font-serif text-[17px] leading-relaxed text-ink">
-                    {t.tokens.map((w, j) => (
-                      <span key={j} className="word-in">{w.word} </span>
-                    ))}
+          {!intro.done || view.phase === "ringing" ? (
+            <div className="pt-2">
+              <h2 className="text-xs font-medium uppercase tracking-[0.16em] text-muted">Historique</h2>
+              <p className="mt-3 font-serif text-4xl font-light">12 semaines d&apos;appels</p>
+              <p className="mt-2 text-sm text-muted">23 conversations avec {name}, deux fois par semaine.</p>
+              <div className="mt-10 flex items-baseline gap-3">
+                <span className="font-serif text-7xl font-light tabular-nums">{intro.at ? week(intro.at - 1) : 0}</span>
+                <span className="text-muted">/ 12 semaines</span>
+              </div>
+              <div className="mt-4 h-1 w-full overflow-hidden rounded-full bg-[#ebe7df]">
+                <div className="h-full rounded-full bg-[#4a8a73] transition-all duration-300" style={{ width: `${(intro.at / HISTORY) * 100}%` }} />
+              </div>
+              <ul className="mt-10 space-y-4">
+                {MILESTONES.filter((m) => m.idx < intro.at).map((m) => (
+                  <li key={m.id} className="word-in flex items-baseline gap-4">
+                    <span className="w-16 shrink-0 text-sm font-semibold text-[#b14a27]">Sem. {week(m.idx)}</span>
+                    <span className="text-[15px] text-[#3a352f]">{DRIFT_NOTES[m.id]}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <>
+              <div className="mb-5 flex items-center justify-between">
+                <h2 className="text-xs font-medium uppercase tracking-[0.16em] text-muted">Conversation</h2>
+                {view.phase === "live" && (
+                  <span className="flex items-center gap-2 text-xs text-[#3d7562]">
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#5f9c86]" /> transcription en direct
+                  </span>
+                )}
+              </div>
+              <div ref={listRef} className="min-h-0 flex-1 space-y-5 overflow-y-auto pr-2">
+                {view.turns.length === 0 && (
+                  <p className="pt-10 text-center text-sm text-muted">
+                    {isLive ? "Décrochez, puis répondez à voix haute comme Robert. aiön détecte seul la fin de vos phrases." : "L'appel n'a pas encore commencé."}
                   </p>
-                </div>
-              ) : (
-                <div key={i} className="rounded-2xl rounded-tl-sm border border-[#ebe7df] bg-white px-4 py-3">
-                  <p className="mb-1 text-[11px] font-medium uppercase tracking-[0.14em] text-muted">{name}</p>
-                  <p className="text-[15px] leading-relaxed text-[#3a352f]">
-                    {t.tokens.map((w, j) => (
-                      <span key={j} className={`word-in ${w.mark ? "bg-[#fbe5dc] text-[#9c3f20]" : ""}`}>{w.word} </span>
-                    ))}
-                  </p>
-                  {t.done && t.tags && t.tags.length > 0 && (
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {t.tags.map((tag) => (
-                        <span key={tag} className="word-in rounded-full bg-[#f3f1ec] px-2 py-0.5 text-[11px] text-[#6b655c]">{tag}</span>
-                      ))}
+                )}
+                {view.turns.map((t, i) =>
+                  !t.tokens.length ? null : t.who === "aion" ? (
+                    <div key={i} className="border-l-2 border-[#9cc8b6] pl-4">
+                      <p className="mb-1 text-[11px] font-medium uppercase tracking-[0.14em] text-[#3d7562]">aiön</p>
+                      <p className="font-serif text-[17px] leading-relaxed text-ink">
+                        {t.tokens.map((w, j) => (
+                          <span key={j} className="word-in">{w.word} </span>
+                        ))}
+                      </p>
                     </div>
-                  )}
-                </div>
-              ),
-            )}
-          </div>
+                  ) : (
+                    <div key={i} className="rounded-2xl rounded-tl-sm border border-[#ebe7df] bg-white px-4 py-3">
+                      <p className="mb-1 text-[11px] font-medium uppercase tracking-[0.14em] text-muted">{name}</p>
+                      <p className="text-[15px] leading-relaxed text-[#3a352f]">
+                        {t.tokens.map((w, j) => (
+                          <span key={j} className={`word-in ${w.mark ? "bg-[#fbe5dc] text-[#9c3f20]" : ""}`}>{w.word} </span>
+                        ))}
+                      </p>
+                      {t.wave && <Waveform wave={t.wave} progress={t.waveProgress} />}
+                      {t.done && tagsFor(t).length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {tagsFor(t).map((tag) => (
+                            <span key={tag} className="word-in rounded-full bg-[#f3f1ec] px-2 py-0.5 text-[11px] text-[#6b655c]">{tag}</span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ),
+                )}
+              </div>
+            </>
+          )}
         </section>
 
         <section className="flex items-center justify-center">
           <div className="relative h-[640px] w-[316px] rounded-[52px] bg-[#1d1b18] p-[11px] shadow-[0_50px_90px_-40px_rgba(30,40,35,0.6)]">
             <div className="relative flex h-full flex-col items-center overflow-hidden rounded-[42px] bg-gradient-to-b from-[#fdfcf9] via-[#f4f8f5] to-[#e3efe9] px-6 pb-10 pt-14">
               <div className="absolute top-3 h-[26px] w-[96px] rounded-full bg-[#1d1b18]" />
-              <p className="text-xs uppercase tracking-[0.2em] text-muted">
-                {view.phase === "ringing" ? "Appel entrant" : view.phase === "live" ? (view.orb === "listening" ? "À vous" : "En ligne") : "Appel terminé"}
-              </p>
-              <Wordmark className="mt-2 block text-4xl" />
-              <p className="mt-1 text-sm tabular-nums text-muted">{view.phase === "ringing" ? "Votre appel du mardi" : fmt(view.seconds)}</p>
-
-              <div className="flex flex-1 items-center justify-center">
-                <div className={view.phase === "ringing" ? "relative rounded-full ring-pulse" : ""}>
-                  <div ref={orbRef} className="call-orb" data-state={view.orb} />
-                </div>
-              </div>
-
-              <p className="mb-8 line-clamp-3 h-[66px] text-center text-[14px] leading-snug text-[#4b463f]">
-                {view.phase === "ended" ? "Synthèse envoyée à votre espace." : view.caption}
-              </p>
-
-              {view.phase === "ringing" ? (
-                <div className="flex w-full justify-between px-4">
-                  <div className="flex flex-col items-center gap-2">
-                    <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#e9e4dc] text-[#8a8276]">
-                      <PhoneIcon className="h-7 w-7 rotate-[135deg]" />
-                    </span>
-                    <span className="text-xs text-muted">Plus tard</span>
+              {!intro.done ? (
+                <>
+                  <p className="text-xs uppercase tracking-[0.2em] text-muted">Mardi 12 décembre</p>
+                  <p className="mt-1 font-serif text-6xl font-light tabular-nums">09:59</p>
+                  <div className="flex flex-1 items-center justify-center">
+                    <div ref={orbRef} className="call-orb" data-state="idle" />
                   </div>
-                  <button onClick={isLive ? live.pickUp : demoPickUp} className="flex flex-col items-center gap-2">
-                    <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#4a8a73] text-white shadow-[0_12px_24px_-10px_rgba(74,138,115,0.8)] transition hover:scale-105">
-                      <PhoneIcon className="h-7 w-7" />
-                    </span>
-                    <span className="text-xs text-ink">Décrocher</span>
-                  </button>
-                </div>
-              ) : view.phase === "ended" ? (
-                <span className="whitespace-nowrap rounded-full bg-white/80 px-5 py-2.5 text-sm text-[#3d7562] shadow-sm">Prochain appel · vendredi 10:00</span>
-              ) : (
-                <div className="flex w-full items-center justify-center gap-10">
-                  <span
-                    className={`flex h-14 w-14 items-center justify-center rounded-full shadow-sm transition ${view.orb === "listening" ? "bg-[#4a8a73] text-white" : "bg-white/80 text-[#6b655c]"}`}
+                  <p className="mb-8 h-[44px] text-center text-[14px] leading-snug text-[#4b463f]">
+                    {intro.running ? "aiön relit les 23 derniers appels…" : `Suivi de ${name} · 2 appels par semaine`}
+                  </p>
+                  <button
+                    onClick={() => setIntro((s) => (s.running ? s : { ...s, running: true }))}
+                    disabled={intro.running}
+                    className="rounded-full bg-[#4a8a73] px-7 py-3 text-sm text-white shadow-[0_12px_24px_-10px_rgba(74,138,115,0.8)] transition hover:scale-105 disabled:opacity-60"
                   >
-                    <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={1.8}>
-                      <rect x="9" y="3" width="6" height="11" rx="3" />
-                      <path d="M5 11a7 7 0 0 0 14 0M12 18v3" strokeLinecap="round" />
-                    </svg>
-                  </span>
-                  <button onClick={isLive ? live.hangUp : demoHangUp} className="flex h-14 w-14 items-center justify-center rounded-full bg-[#d9533b] text-white">
-                    <PhoneIcon className="h-6 w-6 rotate-[135deg]" />
+                    {intro.running ? `Semaine ${intro.at ? week(intro.at - 1) : 1} / 12` : "Lancer la démo"}
                   </button>
-                </div>
+                </>
+              ) : (
+                <>
+                  <p className="text-xs uppercase tracking-[0.2em] text-muted">
+                    {view.phase === "ringing" ? "Appel entrant" : view.phase === "live" ? (view.orb === "listening" && isLive ? "À vous" : "En ligne") : "Appel terminé"}
+                  </p>
+                  <Wordmark className="mt-2 block text-4xl" />
+                  <p className="mt-1 text-sm tabular-nums text-muted">{view.phase === "ringing" ? "Votre appel du mardi" : fmt(view.seconds)}</p>
+
+                  <div className="flex flex-1 items-center justify-center">
+                    <div className={view.phase === "ringing" ? "relative rounded-full ring-pulse" : ""}>
+                      <div ref={orbRef} className="call-orb" data-state={view.orb} />
+                    </div>
+                  </div>
+
+                  <p className="mb-8 line-clamp-3 h-[66px] text-center text-[14px] leading-snug text-[#4b463f]">
+                    {view.phase === "ended" ? "Synthèse envoyée à votre espace." : view.caption}
+                  </p>
+
+                  {view.phase === "ringing" ? (
+                    <div className="flex w-full justify-between px-4">
+                      <div className="flex flex-col items-center gap-2">
+                        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#e9e4dc] text-[#8a8276]">
+                          <PhoneIcon className="h-7 w-7 rotate-[135deg]" />
+                        </span>
+                        <span className="text-xs text-muted">Plus tard</span>
+                      </div>
+                      <button onClick={isLive ? live.pickUp : demoPickUp} className="flex flex-col items-center gap-2">
+                        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#4a8a73] text-white shadow-[0_12px_24px_-10px_rgba(74,138,115,0.8)] transition hover:scale-105">
+                          <PhoneIcon className="h-7 w-7" />
+                        </span>
+                        <span className="text-xs text-ink">Décrocher</span>
+                      </button>
+                    </div>
+                  ) : view.phase === "ended" ? (
+                    <span className="whitespace-nowrap rounded-full bg-white/80 px-5 py-2.5 text-sm text-[#3d7562] shadow-sm">Prochain appel · vendredi 10:00</span>
+                  ) : (
+                    <div className="flex w-full items-center justify-center gap-10">
+                      <span
+                        className={`flex h-14 w-14 items-center justify-center rounded-full shadow-sm transition ${view.orb === "listening" ? "bg-[#4a8a73] text-white" : "bg-white/80 text-[#6b655c]"}`}
+                      >
+                        <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={1.8}>
+                          <rect x="9" y="3" width="6" height="11" rx="3" />
+                          <path d="M5 11a7 7 0 0 0 14 0M12 18v3" strokeLinecap="round" />
+                        </svg>
+                      </span>
+                      <button onClick={isLive ? live.hangUp : demoHangUp} className="flex h-14 w-14 items-center justify-center rounded-full bg-[#d9533b] text-white">
+                        <PhoneIcon className="h-6 w-6 rotate-[135deg]" />
+                      </button>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           </div>
@@ -632,7 +854,7 @@ export default function CallDemo() {
               </div>
             )}
             {signals.map((s) => (
-              <SignalCard key={s.id} signal={s} revealed={view.revealed} />
+              <SignalCard key={s.id} signal={s} revealed={view.revealed} upto={intro.at} />
             ))}
           </div>
         </section>

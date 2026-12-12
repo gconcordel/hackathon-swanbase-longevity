@@ -2,7 +2,7 @@
   {
     "who": "aion",
     "text": "Bonjour Jeanne, c'est aiön. Comment s'est passée votre semaine ?",
-    "ms": 2800
+    "ms": 2880
   },
   {
     "who": "user",
@@ -13,15 +13,18 @@
       "outings"
     ],
     "tags": [
-      "pauses 1,9 s",
       "2 sorties"
     ],
-    "ms": 6080
+    "ms": 9000,
+    "pauses_ms": [
+      1300,
+      2100
+    ]
   },
   {
     "who": "aion",
     "text": "Mardi, vous m'aviez parlé de votre petite-fille Léa. Comment s'est passé son examen ?",
-    "ms": 3920
+    "ms": 3760
   },
   {
     "who": "user",
@@ -32,12 +35,15 @@
     "tags": [
       "rappel manqué"
     ],
-    "ms": 3760
+    "ms": 6220,
+    "pauses_ms": [
+      2300
+    ]
   },
   {
     "who": "aion",
     "text": "Ce n'est pas grave. Vous avez vu du monde cette semaine ?",
-    "ms": 2480
+    "ms": 2400
   },
   {
     "who": "user",
@@ -49,7 +55,10 @@
     "tags": [
       "1 proche cité"
     ],
-    "ms": 3360
+    "ms": 5300,
+    "pauses_ms": [
+      1700
+    ]
   },
   {
     "who": "aion",
@@ -62,7 +71,7 @@
     "reveals": [
       "falls"
     ],
-    "ms": 1520
+    "ms": 1600
   },
   {
     "who": "aion",

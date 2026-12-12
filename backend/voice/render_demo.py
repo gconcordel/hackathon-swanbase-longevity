@@ -15,21 +15,38 @@ SCRIPT = FRONT / "app" / "demo-script.json"
 OUT = FRONT / "public" / "demo"
 
 
-async def render(i: int, step: dict) -> int:
+PAUSES_MS = {1: [1300, 2100], 3: [2300], 5: [1700]}  # Jeanne's hesitations, inserted as real silence
+
+
+async def synth(text: str, voice: str) -> np.ndarray:
     chunks: list[bytes] = []
 
     async def collect(pcm: bytes):
         chunks.append(pcm)
 
-    async with SpeechStream(collect, voice=VOICES[step["who"]]) as speech:
-        await speech.say(re.sub(r"\[\[|\]\]", "", step["text"]))
+    async with SpeechStream(collect, voice=voice) as speech:
+        await speech.say(text)
         await speech.flush()
-    samples = np.frombuffer(b"".join(chunks), dtype=np.float32)
+    return np.frombuffer(b"".join(chunks), dtype=np.float32)
+
+
+async def render(i: int, step: dict) -> int:
+    text = re.sub(r"\[\[|\]\]", "", step["text"])
+    pauses = PAUSES_MS.get(i, [])
+    segments = [seg.strip() for seg in re.split(r"(?<=…)\s", text)] if pauses else [text]
+    assert len(segments) == len(pauses) + 1, (i, segments)
+    parts = await asyncio.gather(*(synth(seg, VOICES[step["who"]]) for seg in segments))
+    audio = [parts[0]]
+    for pause, part in zip(pauses, parts[1:]):
+        audio += [np.zeros(int(24 * pause), dtype=np.float32), part]
+    samples = np.concatenate(audio)
     with wave.open(str(OUT / f"{i}.wav"), "wb") as w:
         w.setnchannels(1)
         w.setsampwidth(2)
         w.setframerate(24000)
         w.writeframes((np.clip(samples, -1, 1) * 32767).astype(np.int16).tobytes())
+    if pauses:
+        step["pauses_ms"] = pauses
     return round(len(samples) / 24)
 
 
