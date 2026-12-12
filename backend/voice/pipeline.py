@@ -1,0 +1,66 @@
+import asyncio
+import base64
+import json
+from collections.abc import Awaitable, Callable
+
+import websockets
+from mistralai.client import Mistral
+
+from backend import config
+
+MEDICAL_VOCABULARY = [
+    "créatine", "créatinine", "cystatine", "DFG", "ALAT", "ASAT", "glycémie", "HbA1c",
+    "anti-inflammatoires", "ibuprofène", "whey", "protéines", "triglycérides", "FibroScan",
+]
+
+TTS_URL = f"wss://api.mistral.ai/v1/audio/speech/realtime?model={config.MISTRAL_TTS_MODEL}"
+
+mistral = Mistral(api_key=config.MISTRAL_API_KEY)
+
+
+async def transcribe(audio: bytes, filename: str = "clip.webm") -> str:
+    result = await mistral.audio.transcriptions.complete_async(
+        model=config.MISTRAL_STT_MODEL,
+        file={"file_name": filename, "content": audio},
+        language="fr",
+        context_bias=MEDICAL_VOCABULARY,
+    )
+    return result.text.strip()
+
+
+class SpeechStream:
+    """One Voxtral realtime TTS session per agent turn: text deltas in, PCM chunks out."""
+
+    def __init__(self, on_audio: Callable[[bytes], Awaitable[None]]):
+        self.on_audio = on_audio
+        self.ws = None
+        self.receiver = None
+        self.session_info = {}
+
+    async def __aenter__(self):
+        self.ws = await websockets.connect(TTS_URL, additional_headers={"Authorization": f"Bearer {config.MISTRAL_API_KEY}"})
+        self.session_info = json.loads(await self.ws.recv())
+        await self.ws.send(json.dumps({
+            "type": "session.update",
+            "session": {"voice": config.MISTRAL_TTS_VOICE, "streaming_mode": "responsive", "response_format": "pcm"},
+        }))
+        self.receiver = asyncio.create_task(self._receive())
+        return self
+
+    async def _receive(self):
+        async for raw in self.ws:
+            message = json.loads(raw)
+            if message["type"] == "speech.audio.delta":
+                await self.on_audio(base64.b64decode(message["audio_data"]))
+            elif message["type"] == "error":
+                raise RuntimeError(message["error"])
+
+    async def say(self, text: str):
+        await self.ws.send(json.dumps({"type": "input_text.append", "text": text}))
+
+    async def flush(self):
+        await self.ws.send(json.dumps({"type": "input_text.flush"}))
+
+    async def __aexit__(self, *exc):
+        await self.ws.send(json.dumps({"type": "input_text.end"}))
+        await self.receiver
