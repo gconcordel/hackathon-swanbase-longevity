@@ -181,3 +181,6 @@ body {
   100% { transform: perspective(1400px) rotateY(0deg) scale(1); opacity: 1; }
 }
 .phone-spin { animation: phone-spin 1.3s cubic-bezier(0.22, 1, 0.36, 1) both; transform-style: preserve-3d; }
+
+@keyframes draw-bar { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.draw-bar { animation: draw-bar 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.5s both; }

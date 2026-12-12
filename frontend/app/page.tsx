@@ -402,7 +402,7 @@ function OverlayChart() {
   );
 }
 
-type Screen = "home" | "report" | "call" | "actions";
+type Screen = "home" | "report" | "analytics" | "call" | "actions";
 
 function TopBar({ screen, mode, onMode, onReplay, onGo, onHome }: { screen: Screen; mode: Mode; onMode: (m: Mode) => void; onReplay: () => void; onGo: (s: Screen) => void; onHome: () => void }) {
   const tab = (target: Screen, label: string) => (
@@ -441,7 +441,8 @@ function TopBar({ screen, mode, onMode, onReplay, onGo, onHome }: { screen: Scre
           ↻ Rejouer
         </button>
         <span className="mx-1 h-4 w-px bg-[#e2ddd3]" />
-        {tab("report", "Analytics")}
+        {tab("report", "Accueil")}
+        {tab("analytics", "Analytics")}
         {tab("call", "Appel")}
         {tab("actions", "Actions suivantes")}
       </nav>
@@ -510,6 +511,267 @@ function Report({ name, onCall, bar }: { name: string; onCall: () => void; bar: 
               Appeler {name}
             </button>
           </div>
+        </section>
+      </div>
+    </main>
+  );
+}
+
+type Meta = { unit: string; digits: number; worseUp: boolean; what: string; how: string; source: string };
+const META: Record<string, Meta> = {
+  pauses: { unit: "s", digits: 2, worseUp: true, what: "Durée moyenne des silences de plus de 250 ms à l'intérieur de ses réponses.", how: "Mesure acoustique, calculée sur le son de l'appel.", source: "Pauses : marqueur le plus constant au stade léger (méta-analyse, Cohen 2026, d = 0,62)." },
+  recall: { unit: "/100", digits: 0, worseUp: false, what: "Se souvient-il d'un événement qu'il a raconté à l'appel précédent ?", how: "Score extrait par l'IA : 100 = détails précis, 50 = vague, 0 = oublié.", source: "L'oubli sur plusieurs jours est un changement précoce (Weston 2018)." },
+  vocab: { unit: "indice", digits: 0, worseUp: false, what: "Diversité des mots employés (mots différents / mots prononcés), base 100 = sa référence.", how: "Calculé sur la transcription.", source: "Vocabulaire de contenu : marqueur constant dans 51 études (Richard 2024)." },
+  people: { unit: "proches", digits: 1, worseUp: false, what: "Nombre de proches vus ou appelés, qu'il cite pendant l'appel.", how: "Extrait par l'IA de ce qu'il raconte.", source: "Solitude : échelle à 3 questions conçue pour le téléphone (Hughes 2004)." },
+  tone: { unit: "/100", digits: 0, worseUp: false, what: "Moral exprimé dans ses mots (plaisir, intérêt, découragement).", how: "Extrait par l'IA du contenu, pas du ton de la voix.", source: "Repères : PHQ-2 et mini-GDS (dépression du sujet âgé)." },
+  outings: { unit: "/ sem.", digits: 1, worseUp: false, what: "Nombre de sorties de la maison dans la semaine.", how: "Estimé par l'IA à partir de son récit.", source: "Comparé à sa propre référence." },
+  falls: { unit: "", digits: 0, worseUp: true, what: "Chute, vertige ou instabilité signalés.", how: "Question directe en fin d'appel si le sujet n'est pas venu.", source: "3 questions clés STEADI." },
+};
+
+const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+const sd = (xs: number[]) => Math.sqrt(mean(xs.map((x) => (x - mean(xs)) ** 2)));
+const num = (v: number, d: number) => v.toFixed(d).replace(".", ",").replace("-", "−");
+
+function stats(m: Metric) {
+  const all = [...m.history, m.today];
+  const base = m.history.slice(0, 12);
+  const mu = mean(base);
+  const sigma = sd(base);
+  const tail = all.slice(-8);
+  const xm = (tail.length - 1) / 2;
+  const ym = mean(tail);
+  const slope = tail.reduce((a, y, i) => a + (i - xm) * (y - ym), 0) / tail.reduce((a, _, i) => a + (i - xm) ** 2, 0);
+  const smooth = all.map((_, i) => mean(all.slice(Math.max(0, i - 2), i + 1)));
+  return {
+    all,
+    smooth,
+    mu,
+    sigma,
+    lo: Math.min(...base),
+    hi: Math.max(...base),
+    z: sigma > 0 ? (m.today - mu) / sigma : 0,
+    delta: mu !== 0 ? ((m.today - mu) / Math.abs(mu)) * 100 : 0,
+    recent: mean(all.slice(-4)),
+    slope,
+    slopeAt: (i: number) => ym + slope * (i - (all.length - 8) - xm),
+    drift: driftIndex(m),
+  };
+}
+
+function DetailChart({ m }: { m: Metric }) {
+  const st = stats(m);
+  const meta = META[m.id];
+  const [hover, setHover] = useState<number | null>(null);
+  const W = 560, H = 190, L = 40, R = 14, T = 18, B = 26;
+  const n = st.all.length;
+  const lo = Math.min(...st.all, st.lo);
+  const hi = Math.max(...st.all, st.hi);
+  const pad = (hi - lo || 1) * 0.12;
+  const y0 = lo - pad, y1 = hi + pad;
+  const x = (i: number) => L + (i / (n - 1)) * (W - L - R);
+  const y = (v: number) => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
+  const ticks = [y0 + (y1 - y0) * 0.15, (y0 + y1) / 2, y1 - (y1 - y0) * 0.15];
+  const path = (vals: number[], from = 0) => vals.map((v, i) => `${i ? "L" : "M"}${x(i + from).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  const tailFrom = n - 8;
+  const color = STATUS_STYLE[m.status].stroke;
+  return (
+    <div className="relative">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="w-full"
+        onMouseMove={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          const px = ((e.clientX - r.left) / r.width) * W;
+          setHover(Math.max(0, Math.min(n - 1, Math.round(((px - L) / (W - L - R)) * (n - 1)))));
+        }}
+        onMouseLeave={() => setHover(null)}
+      >
+        {ticks.map((t) => (
+          <g key={t}>
+            <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke="#ece8e1" />
+            <text x={L - 6} y={y(t) + 3} textAnchor="end" fontSize={10} fill="#8a857c">{num(t, meta.digits === 2 ? 1 : meta.digits)}</text>
+          </g>
+        ))}
+        <rect x={L} width={W - L - R} y={y(st.hi)} height={Math.max(2, y(st.lo) - y(st.hi))} fill="#5f9c86" opacity={0.12} rx={3} />
+        <text x={L + 6} y={y(st.hi) - 4} fontSize={9.5} fill="#3d7562">zone habituelle (12 premiers appels)</text>
+        {[0, 4, 8, 12, 16, 20, 23].map((i) => (
+          <text key={i} x={x(i)} y={H - 8} textAnchor="middle" fontSize={10} fill="#8a857c">{i === 23 ? "auj." : `S${week(i)}`}</text>
+        ))}
+        {st.drift !== null && (
+          <g>
+            <line x1={x(st.drift)} x2={x(st.drift)} y1={T - 4} y2={H - B} stroke="#d9623b" strokeDasharray="3 3" />
+            <text x={x(st.drift) + 5} y={T + 4} fontSize={10} fontWeight={600} fill="#b14a27">dérive · sem. {week(st.drift)}</text>
+          </g>
+        )}
+        {st.all.map((v, i) => <circle key={i} cx={x(i)} cy={y(v)} r={2.2} fill="#c9c3b8" />)}
+        <path d={path(st.smooth)} fill="none" stroke="#4b5a55" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" className="draw" pathLength={1} />
+        {st.sigma > 0 && (
+          <path d={`M${x(tailFrom)},${y(st.slopeAt(tailFrom))} L${x(n - 1)},${y(st.slopeAt(n - 1))}`} stroke={color} strokeWidth={1.6} strokeDasharray="5 4" opacity={0.9} />
+        )}
+        <circle cx={x(n - 1)} cy={y(m.today)} r={5} fill={color} stroke="white" strokeWidth={2} />
+        {hover !== null && (
+          <g pointerEvents="none">
+            <line x1={x(hover)} x2={x(hover)} y1={T - 4} y2={H - B} stroke="#4b5a55" opacity={0.35} />
+            <circle cx={x(hover)} cy={y(st.all[hover])} r={4} fill="white" stroke="#4b5a55" strokeWidth={1.5} />
+          </g>
+        )}
+      </svg>
+      {hover !== null && (
+        <div
+          className="pointer-events-none absolute top-0 -translate-x-1/2 rounded-lg border border-[#e8e4dc] bg-white px-2.5 py-1.5 text-xs shadow-sm"
+          style={{ left: `${(x(hover) / W) * 100}%` }}
+        >
+          <span className="text-muted">{hover === n - 1 ? "Aujourd'hui" : `Appel ${hover + 1} · sem. ${week(hover)}`}</span>
+          <span className="ml-2 font-medium tabular-nums text-ink">
+            {num(st.all[hover], meta.digits)} {meta.unit}
+          </span>
+          <span className="ml-2 text-muted">moy. 3 appels {num(st.smooth[hover], meta.digits)}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Analytics({ bar }: { bar: React.ReactNode }) {
+  const metrics = SIGNALS.flatMap((sg) => sg.metrics.map((m) => ({ m, domain: sg.title })));
+  const off = metrics.filter(({ m }) => m.status !== "stable");
+  const drifts = off.map(({ m }) => ({ m, d: driftIndex(m) })).filter((x): x is { m: Metric; d: number } => x.d !== null).sort((a, b) => a.d - b.d);
+  const domainsOff = new Set(off.map(({ domain }) => domain)).size;
+  const span = drifts.length ? week(drifts[drifts.length - 1].d) - week(drifts[0].d) : 0;
+  const tiles = [
+    { k: "Appels analysés", v: "24", s: "12 semaines · 2 par semaine" },
+    { k: "Signaux hors de sa normale", v: `${off.length} / ${metrics.length}`, s: `${domainsOff} domaines sur 3 concernés` },
+    { k: "Première dérive", v: drifts.length ? `sem. ${week(drifts[0].d)}` : "—", s: drifts.length ? drifts[0].m.label : "" },
+    { k: "Dérives groupées", v: `${span} sem.`, s: "écart entre la première et la dernière" },
+    { k: "Pauses aujourd'hui", v: `+${num(stats(metricById("pauses")).delta, 0)} %`, s: "par rapport à sa référence" },
+  ];
+  return (
+    <main className="relative z-10 min-h-screen bg-[#f6f7f5] pb-16">
+      {bar}
+      <div className="mx-auto max-w-[1240px] px-10 pt-10">
+        <p className="rise font-mono text-xs uppercase tracking-[0.16em] text-muted">Analyse des signaux · Robert Martin</p>
+        <h1 className="rise mt-2 text-[2rem] font-light" style={{ animationDelay: "60ms" }}>
+          Ce que disent 12 semaines d&apos;appels
+        </h1>
+        <p className="rise mt-2 max-w-3xl text-muted" style={{ animationDelay: "120ms" }}>
+          Chaque mesure est comparée à la normale de Robert, établie sur ses 12 premiers appels. Une dérive est retenue quand deux appels de suite sortent de cette zone. Ce qui compte : plusieurs signaux qui bougent ensemble.
+        </p>
+
+        <div className="mt-8 grid grid-cols-5 gap-4">
+          {tiles.map((t, i) => (
+            <div key={t.k} className="rise rounded-2xl border border-[#e8e4dc] bg-white px-5 py-4" style={{ animationDelay: `${160 + i * 50}ms` }}>
+              <p className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-muted">{t.k}</p>
+              <p className="mt-2 text-[1.75rem] font-light tabular-nums text-ink">{t.v}</p>
+              <p className="mt-0.5 text-xs text-muted">{t.s}</p>
+            </div>
+          ))}
+        </div>
+
+        <section className="rise mt-6 rounded-2xl border border-[#e8e4dc] bg-white px-6 py-5" style={{ animationDelay: "420ms" }}>
+          <div className="flex items-baseline justify-between">
+            <h2 className="text-[15px] font-medium text-ink">Chronologie des dérives</h2>
+            <p className="text-xs text-muted">de la semaine où le signal sort de sa zone habituelle jusqu&apos;à aujourd&apos;hui</p>
+          </div>
+          <div className="mt-4 space-y-2">
+            {drifts.map(({ m, d }) => (
+              <div key={m.id} className="grid grid-cols-[220px_1fr_70px] items-center gap-4 text-sm">
+                <span className="truncate text-ink">{m.label}</span>
+                <div className="relative h-3 rounded-full bg-[#f1eee8]">
+                  <div
+                    className="draw-bar absolute inset-y-0 right-0 rounded-full"
+                    style={{ left: `${(d / HISTORY) * 100}%`, background: STATUS_STYLE[m.status].stroke }}
+                  />
+                </div>
+                <span className={`justify-self-end rounded-full px-2 py-0.5 text-xs ${STATUS_STYLE[m.status].pill}`}>sem. {week(d)}</span>
+              </div>
+            ))}
+            <div className="grid grid-cols-[220px_1fr_70px] gap-4 text-[10px] text-muted">
+              <span />
+              <div className="flex justify-between"><span>sem. 1</span><span>sem. 6</span><span>sem. 12</span></div>
+              <span />
+            </div>
+          </div>
+        </section>
+
+        <div className="mt-6 grid grid-cols-2 gap-5">
+          {metrics.map(({ m, domain }, i) => {
+            const st = stats(m);
+            const meta = META[m.id];
+            const perWeek = st.slope * 2;
+            const worse = meta.worseUp ? perWeek > 0 : perWeek < 0;
+            return (
+              <article key={m.id} className="rise rounded-2xl border border-[#e8e4dc] bg-white px-6 py-5" style={{ animationDelay: `${480 + i * 60}ms` }}>
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-muted">{domain}</p>
+                    <h3 className="mt-1 text-[17px] font-medium text-ink">{m.label}</h3>
+                  </div>
+                  <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_STYLE[m.status].pill}`}>
+                    <span className={`h-1.5 w-1.5 rounded-full ${STATUS_STYLE[m.status].dot}`} />
+                    {STATUS_STYLE[m.status].label}
+                  </span>
+                </div>
+                <dl className="mt-4 grid grid-cols-4 gap-3 border-y border-[#f1eee8] py-3">
+                  <div>
+                    <dt className="text-[11px] text-muted">Aujourd&apos;hui</dt>
+                    <dd className="mt-0.5 text-lg tabular-nums text-ink">{m.display}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11px] text-muted">Sa référence</dt>
+                    <dd className="mt-0.5 text-lg tabular-nums text-ink">
+                      {num(st.mu, meta.digits)} <span className="text-xs text-muted">± {num(st.sigma, meta.digits)}</span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11px] text-muted">Écart à sa référence</dt>
+                    <dd className="mt-0.5 text-lg tabular-nums text-ink">{st.sigma > 0 ? `${st.delta > 0 ? "+" : ""}${num(st.delta, 0)} %` : "aucun"}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[11px] text-muted">Tendance (4 sem.)</dt>
+                    <dd className={`mt-0.5 text-lg tabular-nums ${st.sigma > 0 && Math.abs(perWeek) > st.sigma * 0.1 && worse ? "text-[#b14a27]" : "text-ink"}`}>
+                      {st.sigma > 0 ? `${perWeek > 0 ? "↗" : perWeek < 0 ? "↘" : "→"} ${num(perWeek, meta.digits === 0 ? 1 : 2)}` : "→ 0"}
+                      <span className="text-xs text-muted"> /sem.</span>
+                    </dd>
+                  </div>
+                </dl>
+                <div className="mt-3">
+                  {st.sigma > 0 ? (
+                    <DetailChart m={m} />
+                  ) : (
+                    <div className="py-6">
+                      <div className="flex gap-1.5">
+                        {st.all.map((v, k) => (
+                          <span key={k} title={k === st.all.length - 1 ? "Aujourd'hui" : `Appel ${k + 1}`} className={`h-7 flex-1 rounded ${v > 0 ? "bg-[#d9623b]" : "bg-[#e7f2ec]"}`} />
+                        ))}
+                      </div>
+                      <div className="mt-2 flex justify-between text-[10px] text-muted"><span>appel 1</span><span>aujourd&apos;hui</span></div>
+                      <p className="mt-3 text-sm text-[#3d7562]">Aucune chute ni vertige signalé sur {st.all.length} appels.</p>
+                    </div>
+                  )}
+                </div>
+                <div className={`mt-1 ${st.sigma > 0 ? "flex" : "hidden"} flex-wrap gap-x-5 gap-y-1 text-[11px] text-muted`}>
+                  <span className="flex items-center gap-1.5"><span className="h-0.5 w-4 bg-[#4b5a55]" /> moyenne sur 3 appels</span>
+                  <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#c9c3b8]" /> chaque appel</span>
+                  <span className="flex items-center gap-1.5"><span className="h-0 w-4 border-t border-dashed" style={{ borderColor: STATUS_STYLE[m.status].stroke }} /> tendance des 8 derniers appels</span>
+                </div>
+                <p className="mt-3 text-sm text-ink">{meta.what}</p>
+                <p className="mt-1 text-xs text-muted">{meta.how} {meta.source}</p>
+              </article>
+            );
+          })}
+        </div>
+
+        <section className="mt-6 grid grid-cols-3 gap-5 text-sm">
+          {[
+            ["Sa référence", "Moyenne et dispersion de ses 12 premiers appels. On compare Robert à lui-même, jamais à une moyenne de population."],
+            ["La règle d'alerte", "Une dérive est retenue quand deux appels consécutifs sortent de sa zone habituelle. Un seul mauvais jour ne déclenche rien."],
+            ["Ce que ce n'est pas", "Un diagnostic. aiön signale un changement d'habitudes à un humain (famille, médecin). Données synthétiques de démonstration."],
+          ].map(([k, v]) => (
+            <div key={k} className="rounded-2xl border border-[#e8e4dc] bg-white px-5 py-4">
+              <p className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-muted">{k}</p>
+              <p className="mt-2 text-ink">{v}</p>
+            </div>
+          ))}
         </section>
       </div>
     </main>
@@ -1055,6 +1317,7 @@ export default function CallDemo() {
       />
     );
   if (screen === "report") return <Report name={name} onCall={() => setScreen("call")} bar={bar} />;
+  if (screen === "analytics") return <Analytics bar={bar} />;
   if (screen === "actions")
     return <Decisions name={name} summary={isLive ? live.summary : null} metrics={signals.flatMap((sg) => sg.metrics)} bar={bar} />;
 
