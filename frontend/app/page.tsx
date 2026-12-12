@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import scriptData from "./demo-script.json";
+import { DotOrb } from "./DotOrb";
 import { Wordmark } from "./Wordmark";
 
 type Status = "stable" | "watch" | "signal";
@@ -24,7 +25,6 @@ const END_OF_TURN_MS = 1400;
 const MIN_PAUSE_MS = 250;
 const LABEL_PAUSE_MS = 700;
 const HISTORY = 23;
-const INTRO_TICK_MS = 360;
 
 const STATUS_STYLE: Record<Status, { label: string; dot: string; pill: string; stroke: string }> = {
   stable: { label: "Stable", dot: "bg-[#5f9c86]", pill: "bg-[#e7f2ec] text-[#3d7562]", stroke: "#5f9c86" },
@@ -47,9 +47,9 @@ const SIGNALS: Signal[] = [
     title: "Mémoire & langage",
     hint: "Déclin cognitif",
     metrics: [
-      { id: "pauses", label: "Pauses en parlant", display: "1,9 s", ref: "0,8 s", history: series(0.8, 1.6, 0.07, 1), today: 1.9, status: "signal" },
-      { id: "recall", label: "Rappel de l'appel précédent", display: "Oublié", ref: "Toujours", history: series(100, 35, 4, 2, 14), today: 0, status: "signal" },
-      { id: "vocab", label: "Richesse du vocabulaire", display: "−18 %", ref: "habituelle", history: series(100, 85, 2.5, 3), today: 82, status: "watch" },
+      { id: "pauses", label: "Pauses en parlant", display: "1,9 s", ref: "0,8 s", history: series(0.8, 1.3, 0.16, 1), today: 1.9, status: "signal" },
+      { id: "recall", label: "Rappel de l'appel précédent", display: "Oublié", ref: "Toujours", history: series(100, 45, 14, 2, 14), today: 0, status: "signal" },
+      { id: "vocab", label: "Richesse du vocabulaire", display: "−18 %", ref: "habituelle", history: series(100, 84, 5, 3), today: 82, status: "watch" },
     ],
   },
   {
@@ -57,8 +57,8 @@ const SIGNALS: Signal[] = [
     title: "Humeur & lien social",
     hint: "Dépression, isolement",
     metrics: [
-      { id: "people", label: "Proches mentionnés", display: "1", ref: "4", history: series(4, 2, 0.4, 4, 15), today: 1, status: "watch" },
-      { id: "tone", label: "Tonalité de la voix", display: "Neutre", ref: "Neutre à gaie", history: series(70, 66, 3, 5), today: 66, status: "stable" },
+      { id: "people", label: "Proches mentionnés", display: "1", ref: "4", history: series(4, 2.2, 0.7, 4, 15), today: 1, status: "watch" },
+      { id: "tone", label: "Tonalité de la voix", display: "Neutre", ref: "Neutre à gaie", history: series(70, 66, 4, 5), today: 66, status: "stable" },
     ],
   },
   {
@@ -66,19 +66,11 @@ const SIGNALS: Signal[] = [
     title: "Mobilité & fragilité",
     hint: "Risque de chute",
     metrics: [
-      { id: "outings", label: "Sorties dans la semaine", display: "2", ref: "5", history: series(5, 3, 0.5, 6, 16), today: 2, status: "watch" },
+      { id: "outings", label: "Sorties dans la semaine", display: "2", ref: "5", history: series(5, 2.8, 0.8, 6, 16), today: 2, status: "watch" },
       { id: "falls", label: "Chute ou vertige", display: "Aucun", ref: "Aucun", history: series(0, 0, 0, 7), today: 0, status: "stable" },
     ],
   },
 ];
-
-const DRIFT_NOTES: Record<string, string> = {
-  pauses: "les pauses en parlant s'allongent",
-  recall: "les détails de l'appel précédent s'effacent",
-  vocab: "le vocabulaire s'appauvrit",
-  people: "moins de proches cités",
-  outings: "moins de sorties dans la semaine",
-};
 
 const SCRIPT = scriptData as Step[];
 
@@ -267,6 +259,208 @@ function PhoneIcon({ className }: { className?: string }) {
     <svg viewBox="0 0 24 24" className={className} fill="currentColor">
       <path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z" />
     </svg>
+  );
+}
+
+const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+function deviation(m: Metric) {
+  const base = m.history.slice(0, 12);
+  const mu = mean(base);
+  const sd = Math.max(Math.sqrt(mean(base.map((v) => (v - mu) ** 2))), Math.abs(mu) * 0.04, 0.05);
+  const recent = mean(m.history.slice(-3));
+  return { z: (recent - mu) / sd, pct: mu ? ((recent - mu) / Math.abs(mu)) * 100 : 0 };
+}
+const fmtZ = (z: number) => `${z > 0 ? "+" : "−"}${Math.abs(z).toFixed(1).replace(".", ",")} σ`;
+
+function useCountUp(target: number, delay = 0, ms = 1300) {
+  const [value, setValue] = useState(0);
+  useEffect(() => {
+    let frame = 0;
+    const start = performance.now() + delay;
+    const tick = (t: number) => {
+      const k = Math.min(1, Math.max(0, (t - start) / ms));
+      setValue(target * (1 - Math.pow(1 - k, 3)));
+      if (k < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [target, delay, ms]);
+  return value;
+}
+
+function Home({ onLive, onDemo }: { onLive: () => void; onDemo: () => void }) {
+  return (
+    <main className="relative z-10 flex h-screen flex-col items-center justify-center bg-[#f7f6f2]">
+      <div className="rise">
+        <DotOrb size={300} />
+      </div>
+      <Wordmark className="rise -mt-2 text-[7.5rem] leading-none" dotTop="0.27em" />
+      <p className="rise mt-5 max-w-xl text-center font-serif text-2xl font-light leading-snug text-muted" style={{ animationDelay: "120ms" }}>
+        Deux appels par semaine.
+        <br />
+        Une voix qui remarque ce qui change.
+      </p>
+      <button
+        onClick={onLive}
+        className="rise mt-12 flex items-center gap-3 rounded-full bg-[#4a8a73] px-9 py-4 text-lg text-white shadow-[0_20px_40px_-18px_rgba(74,138,115,0.9)] transition hover:-translate-y-0.5"
+        style={{ animationDelay: "240ms" }}
+      >
+        <span className="h-2 w-2 animate-pulse rounded-full bg-white" />
+        Lancer la démo live
+      </button>
+      <button onClick={onDemo} className="mt-5 text-sm text-muted underline-offset-4 hover:underline">
+        démo enregistrée (secours)
+      </button>
+    </main>
+  );
+}
+
+function BigChart({ metric, upto, delay }: { metric: Metric; upto: number; delay: number }) {
+  const W = 340;
+  const H = 92;
+  const all = metric.history;
+  const lo = Math.min(...all);
+  const hi = Math.max(...all);
+  const span = hi - lo || 1;
+  const x = (i: number) => 8 + (i / (HISTORY - 1)) * (W - 16);
+  const y = (v: number) => H - 16 - ((v - lo) / span) * (H - 40);
+  const shown = all.slice(0, upto);
+  const base = all.slice(0, 12);
+  const drift = driftIndex(metric);
+  const flagged = drift !== null && upto > drift;
+  const color = flagged ? (metric.status === "signal" ? "#d9623b" : "#d39a2e") : "#4a8a73";
+  const line = shown.map((v, i) => `${x(i)},${y(v)}`).join(" ");
+  const { z } = deviation(metric);
+  const done = upto >= HISTORY;
+  return (
+    <div className="rise rounded-2xl border border-[#e8e4dc] bg-white px-5 py-4 shadow-[0_10px_30px_-22px_rgba(40,60,50,0.3)]" style={{ animationDelay: `${delay}ms` }}>
+      <div className="flex items-baseline justify-between">
+        <p className="text-[14px] font-medium text-ink">{metric.label}</p>
+        {done && drift !== null ? (
+          <span className="word-in text-sm font-semibold tabular-nums" style={{ color }}>
+            {fmtZ(z)}
+          </span>
+        ) : (
+          <span className="text-xs text-muted">réf. {metric.ref}</span>
+        )}
+      </div>
+      <svg width="100%" viewBox={`0 0 ${W} ${H}`} className="mt-2 overflow-visible">
+        <defs>
+          <linearGradient id={`g-${metric.id}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={color} stopOpacity={0.18} />
+            <stop offset="100%" stopColor={color} stopOpacity={0} />
+          </linearGradient>
+        </defs>
+        <rect x={8} y={y(Math.max(...base)) - 3} width={W - 16} height={Math.max(6, y(Math.min(...base)) - y(Math.max(...base)) + 6)} rx={4} fill="#5f9c86" opacity={0.1} />
+        {[0, 7, 15, 22].map((i) => (
+          <text key={i} x={x(i)} y={H - 1} textAnchor="middle" fontSize={10} fill="#a59c90">
+            S{week(i)}
+          </text>
+        ))}
+        {shown.length > 1 && (
+          <>
+            <polygon points={`${x(0)},${H - 16} ${line} ${x(shown.length - 1)},${H - 16}`} fill={`url(#g-${metric.id})`} />
+            <polyline points={line} fill="none" stroke={color} strokeWidth={2.2} strokeLinejoin="round" strokeLinecap="round" style={{ transition: "stroke 400ms" }} />
+            <circle cx={x(shown.length - 1)} cy={y(shown.at(-1)!)} r={4} fill={color} stroke="white" strokeWidth={2} />
+          </>
+        )}
+        {flagged && (
+          <g className="word-in">
+            <line x1={x(drift)} x2={x(drift)} y1={12} y2={H - 16} stroke="#d9623b" strokeDasharray="3 4" />
+            <text x={x(drift)} y={8} textAnchor="middle" fontSize={10} fontWeight={600} fill="#b14a27">
+              dérive · sem. {week(drift)}
+            </text>
+          </g>
+        )}
+      </svg>
+    </div>
+  );
+}
+
+function Report({ name, onCall, onBack }: { name: string; onCall: () => void; onBack: () => void }) {
+  const [upto, setUpto] = useState(1);
+  useEffect(() => {
+    const start = setTimeout(() => {
+      const t = setInterval(() => setUpto((u) => (u >= HISTORY ? u : u + 1)), 230);
+      cleanup = () => clearInterval(t);
+    }, 900);
+    let cleanup = () => {};
+    return () => {
+      clearTimeout(start);
+      cleanup();
+    };
+  }, []);
+  const metrics = SIGNALS.flatMap((s) => s.metrics).filter((m) => m.id !== "falls");
+  const pausePct = deviation(metrics[0]).pct;
+  const calls = useCountUp(23, 200);
+  const minutes = useCountUp(276, 350);
+  const firstWeek = week(MILESTONES[0].idx);
+  const done = upto >= HISTORY;
+  const pct = useCountUp(done ? pausePct : 0, 0);
+
+  return (
+    <main className="relative z-10 min-h-screen bg-[#f7f6f2] pb-12">
+      <header className="flex items-center justify-between border-b border-[#ebe7df] px-10 py-5">
+        <div className="flex items-baseline gap-6">
+          <button onClick={onBack}>
+            <Wordmark />
+          </button>
+          <span className="text-sm text-muted">
+            Rapport de suivi · <span className="text-ink">{name} Martin</span>, 78 ans
+          </span>
+        </div>
+        <span className="text-sm text-muted">19 sept. – 12 déc. · 2 appels par semaine</span>
+      </header>
+
+      <div className="mx-auto max-w-[1280px] px-10 pt-7">
+        <div className="rise flex items-end justify-between">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted">Les 12 dernières semaines</p>
+            <h1 className="mt-1 font-serif text-[2.6rem] font-light">Ce que la voix de {name} raconte.</h1>
+          </div>
+          <div className="text-right">
+            <p className="text-xs text-muted">Semaine</p>
+            <p className="font-serif text-5xl font-light tabular-nums">{week(upto - 1)}<span className="text-2xl text-muted">/12</span></p>
+          </div>
+        </div>
+
+        <div className="mt-6 grid grid-cols-4 gap-4">
+          {[
+            { value: `${Math.round(calls)}`, label: "appels analysés", sub: "deux fois par semaine" },
+            { value: `${Math.floor(minutes / 60)} h ${String(Math.round(minutes % 60)).padStart(2, "0")}`, label: "de conversation", sub: "aucun questionnaire" },
+            { value: done ? `+${Math.round(pct)} %` : "…", label: "durée des pauses", sub: "vs sa référence personnelle", accent: true },
+            { value: done ? `Sem. ${firstWeek}` : "…", label: "première dérive", sub: "3 signaux concordants", accent: true },
+          ].map((k, i) => (
+            <div key={k.label} className="rise rounded-2xl border border-[#e8e4dc] bg-white px-5 py-4" style={{ animationDelay: `${150 + i * 90}ms` }}>
+              <p className={`font-serif text-4xl font-light tabular-nums ${k.accent ? "text-[#b14a27]" : "text-ink"}`}>{k.value}</p>
+              <p className="mt-1 text-[14px] text-ink">{k.label}</p>
+              <p className="text-xs text-muted">{k.sub}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-4 grid grid-cols-3 gap-4">
+          {metrics.map((m, i) => (
+            <BigChart key={m.id} metric={m} upto={upto} delay={450 + i * 80} />
+          ))}
+        </div>
+
+        <div className={`mt-4 flex items-center justify-between gap-10 rounded-2xl border px-6 py-5 transition-all duration-700 ${done ? "border-[#f1cdbf] bg-[#fdf4ef] opacity-100" : "border-transparent opacity-0"}`}>
+          <p className="max-w-3xl text-[16px] leading-relaxed text-[#3a352f]">
+            Depuis la semaine {firstWeek}, <strong>la mémoire, le langage et le lien social dérivent dans le même sens</strong>. Pris un par un, chaque signal reste banal.
+            Ensemble, ils s&apos;écartent de la référence personnelle de {name} bien au-delà de ses variations habituelles.
+          </p>
+          <button
+            onClick={onCall}
+            disabled={!done}
+            className="flex shrink-0 items-center gap-3 rounded-full bg-[#4a8a73] px-7 py-4 text-white shadow-[0_16px_32px_-16px_rgba(74,138,115,0.9)] transition hover:-translate-y-0.5"
+          >
+            <PhoneIcon className="h-5 w-5" />
+            Appeler {name} maintenant
+          </button>
+        </div>
+      </div>
+    </main>
   );
 }
 
@@ -459,7 +653,7 @@ function useLiveCall(orbRef: React.RefObject<HTMLDivElement | null>, active: boo
 
 export default function CallDemo() {
   const [mode, setMode] = useState<Mode>("demo");
-  const [intro, setIntro] = useState({ at: 0, running: false, done: false });
+  const [screen, setScreen] = useState<"home" | "report" | "call">("home");
   const [phase, setPhase] = useState<Phase>("ringing");
   const [step, setStep] = useState(0);
   const [playhead, setPlayhead] = useState(0);
@@ -485,14 +679,6 @@ export default function CallDemo() {
   const speaking = phase === "live" && !thinking;
   const shown = speaking ? shownFor(step, playhead) : tokens[step].length;
   const demoOrb: OrbState = !speaking ? "idle" : current.who === "aion" ? "speaking" : "listening";
-
-  useEffect(() => {
-    if (!intro.running) return;
-    const t = setInterval(() => {
-      setIntro((s) => (s.at >= HISTORY ? { at: HISTORY, running: false, done: true } : { ...s, at: s.at + 1 }));
-    }, INTRO_TICK_MS);
-    return () => clearInterval(t);
-  }, [intro.running]);
 
   useEffect(() => {
     if (phase !== "live") return;
@@ -583,11 +769,12 @@ export default function CallDemo() {
   const restart = () => {
     demoReset();
     live.reset();
-    setIntro({ at: 0, running: false, done: false });
+    setScreen("home");
   };
 
   const switchMode = (next: Mode) => {
-    restart();
+    demoReset();
+    live.reset();
     setMode(next);
   };
 
@@ -648,6 +835,21 @@ export default function CallDemo() {
     return [...(longest >= LABEL_PAUSE_MS ? [`pause ${fmtSec(longest)}`] : []), ...(t.tags ?? []).filter((tag) => !tag.startsWith("pause"))];
   };
 
+  if (screen === "home")
+    return (
+      <Home
+        onLive={() => {
+          setMode("live");
+          setScreen("report");
+        }}
+        onDemo={() => {
+          setMode("demo");
+          setScreen("report");
+        }}
+      />
+    );
+  if (screen === "report") return <Report name={name} onCall={() => setScreen("call")} onBack={restart} />;
+
   return (
     <main className="relative z-10 flex h-screen flex-col bg-[#f7f6f2]">
       <header className="flex items-center justify-between border-b border-[#ebe7df] px-10 py-5">
@@ -679,29 +881,7 @@ export default function CallDemo() {
 
       <div className="mx-auto grid min-h-0 w-full max-w-[1440px] flex-1 grid-cols-[1fr_340px_1fr] gap-10 px-10 py-8">
         <section className="flex min-h-0 flex-col">
-          {!intro.done || view.phase === "ringing" ? (
-            <div className="pt-2">
-              <h2 className="text-xs font-medium uppercase tracking-[0.16em] text-muted">Historique</h2>
-              <p className="mt-3 font-serif text-4xl font-light">12 semaines d&apos;appels</p>
-              <p className="mt-2 text-sm text-muted">23 conversations avec {name}, deux fois par semaine.</p>
-              <div className="mt-10 flex items-baseline gap-3">
-                <span className="font-serif text-7xl font-light tabular-nums">{intro.at ? week(intro.at - 1) : 0}</span>
-                <span className="text-muted">/ 12 semaines</span>
-              </div>
-              <div className="mt-4 h-1 w-full overflow-hidden rounded-full bg-[#ebe7df]">
-                <div className="h-full rounded-full bg-[#4a8a73] transition-all duration-300" style={{ width: `${(intro.at / HISTORY) * 100}%` }} />
-              </div>
-              <ul className="mt-10 space-y-4">
-                {MILESTONES.filter((m) => m.idx < intro.at).map((m) => (
-                  <li key={m.id} className="word-in flex items-baseline gap-4">
-                    <span className="w-16 shrink-0 text-sm font-semibold text-[#b14a27]">Sem. {week(m.idx)}</span>
-                    <span className="text-[15px] text-[#3a352f]">{DRIFT_NOTES[m.id]}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : (
-            <>
+          <>
               <div className="mb-5 flex items-center justify-between">
                 <h2 className="text-xs font-medium uppercase tracking-[0.16em] text-muted">Conversation</h2>
                 {view.phase === "live" && (
@@ -746,34 +926,14 @@ export default function CallDemo() {
                   ),
                 )}
               </div>
-            </>
-          )}
+          </>
         </section>
 
         <section className="flex items-center justify-center">
           <div className="relative h-[640px] w-[316px] rounded-[52px] bg-[#1d1b18] p-[11px] shadow-[0_50px_90px_-40px_rgba(30,40,35,0.6)]">
             <div className="relative flex h-full flex-col items-center overflow-hidden rounded-[42px] bg-gradient-to-b from-[#fdfcf9] via-[#f4f8f5] to-[#e3efe9] px-6 pb-10 pt-14">
               <div className="absolute top-3 h-[26px] w-[96px] rounded-full bg-[#1d1b18]" />
-              {!intro.done ? (
-                <>
-                  <p className="text-xs uppercase tracking-[0.2em] text-muted">Mardi 12 décembre</p>
-                  <p className="mt-1 font-serif text-6xl font-light tabular-nums">09:59</p>
-                  <div className="flex flex-1 items-center justify-center">
-                    <div ref={orbRef} className="call-orb" data-state="idle" />
-                  </div>
-                  <p className="mb-8 h-[44px] text-center text-[14px] leading-snug text-[#4b463f]">
-                    {intro.running ? "aiön relit les 23 derniers appels…" : `Suivi de ${name} · 2 appels par semaine`}
-                  </p>
-                  <button
-                    onClick={() => setIntro((s) => (s.running ? s : { ...s, running: true }))}
-                    disabled={intro.running}
-                    className="rounded-full bg-[#4a8a73] px-7 py-3 text-sm text-white shadow-[0_12px_24px_-10px_rgba(74,138,115,0.8)] transition hover:scale-105 disabled:opacity-60"
-                  >
-                    {intro.running ? `Semaine ${intro.at ? week(intro.at - 1) : 1} / 12` : "Lancer la démo"}
-                  </button>
-                </>
-              ) : (
-                <>
+              <>
                   <p className="text-xs uppercase tracking-[0.2em] text-muted">
                     {view.phase === "ringing" ? "Appel entrant" : view.phase === "live" ? (view.orb === "listening" && isLive ? "À vous" : "En ligne") : "Appel terminé"}
                   </p>
@@ -782,7 +942,7 @@ export default function CallDemo() {
 
                   <div className="flex flex-1 items-center justify-center">
                     <div className={view.phase === "ringing" ? "relative rounded-full ring-pulse" : ""}>
-                      <div ref={orbRef} className="call-orb" data-state={view.orb} />
+                      <DotOrb orbRef={orbRef} state={view.orb} size={230} />
                     </div>
                   </div>
 
@@ -822,8 +982,7 @@ export default function CallDemo() {
                       </button>
                     </div>
                   )}
-                </>
-              )}
+              </>
             </div>
           </div>
         </section>
@@ -854,7 +1013,7 @@ export default function CallDemo() {
               </div>
             )}
             {signals.map((s) => (
-              <SignalCard key={s.id} signal={s} revealed={view.revealed} upto={intro.at} />
+              <SignalCard key={s.id} signal={s} revealed={view.revealed} upto={HISTORY} />
             ))}
           </div>
         </section>

@@ -130,30 +130,38 @@ async def voice(ws: WebSocket, patient_id: str):
 CALL_VOICE = "01a151d2-8c29-766d-9ca2-30f33707cef6"  # Léa, same voice as the pre-rendered demo
 
 
+async def _once(text: str):
+    yield text
+
+
 @app.websocket("/call")
 async def call(ws: WebSocket):
     await ws.accept()
     state = call_agent.CallState()
     pending_pauses: list[float] = []
 
-    async def speak(follow: str, reaction=None) -> str:
+    async def speak(text: str | None = None, stream=None) -> str:
         said = ""
         async with SpeechStream(ws.send_bytes, voice=CALL_VOICE) as speech:
-            if reaction is not None:
-                async for piece in reaction:
-                    said += piece
-                    await ws.send_json({"type": "text", "text": piece})
-                await speech.say(said.strip() + " ")
+            pieces = stream if stream is not None else _once(text)
+            buffer = ""
+            async for piece in pieces:
+                said += piece
+                buffer += piece
+                await ws.send_json({"type": "text", "text": piece})
+                *sentences, buffer = SENTENCE_END.split(buffer)
+                for sentence in sentences:
+                    await speech.say(sentence + " ")
+                    await speech.flush()
+            if buffer.strip():
+                await speech.say(buffer)
                 await speech.flush()
-                follow = " " + follow
-            await ws.send_json({"type": "text", "text": follow})
-            await speech.say(follow.strip())
-            await speech.flush()
         await ws.send_json({"type": "turn_end"})
-        return (said + follow).strip()
+        return said.strip()
 
     async def analyse(turn: int, answer: str, pauses: list[float]):
-        obs = await call_agent.extract(call_agent.ASKED[turn], answer)
+        question = state.history[-1]["content"] if state.history else call_agent.OPENING
+        obs = await call_agent.extract(question, answer)
         tags = call_agent.absorb(state, turn, answer, pauses, obs)
         await ws.send_json({"type": "analysis", "turn": turn, "tags": tags, "metrics": call_agent.metrics(state)})
 
@@ -167,9 +175,9 @@ async def call(ws: WebSocket):
                 if not answer.strip():
                     await speak("Pardon, je ne vous ai pas bien entendu. " + call_agent.REPEAT[turn])
                     continue
-                follow = call_agent.QUESTIONS[turn] if turn < len(call_agent.QUESTIONS) else call_agent.CLOSING
+                intent = call_agent.TOPICS[turn] if turn < len(call_agent.TOPICS) else call_agent.CLOSING_INTENT
                 reply, _ = await asyncio.gather(
-                    speak(follow, call_agent.reaction(state, answer)),
+                    speak(stream=call_agent.turn_text(state, answer, intent)),
                     analyse(turn, answer, pending_pauses),
                 )
                 state.history += [{"role": "user", "content": answer}, {"role": "assistant", "content": reply}]

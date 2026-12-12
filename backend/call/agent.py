@@ -21,11 +21,23 @@ CLOSING = f"Merci {NAME}. Je vous rappelle vendredi. Prenez bien soin de vous."
 ASKED = [OPENING, *QUESTIONS]
 REPEAT = ["Comment s'est passée votre semaine ?", *QUESTIONS]
 
-REACTION_PROMPT = f"""Tu es aiön, une voix bienveillante qui appelle {NAME}, 78 ans, deux fois par semaine.
-Réagis à sa dernière réponse en UNE phrase courte et chaleureuse (12 mots maximum), en français parlé.
-Vouvoie-le toujours. Ne pose aucune question, ne donne aucun conseil médical, ne fais aucun diagnostic.
-S'il a oublié quelque chose, rassure-le simplement, sans le souligner.
-Seulement s'il évoque une chute, un malaise ou une douleur, dis que tu préviendras sa fille."""
+TOPICS = [
+    "Mardi dernier, il t'a raconté que son petit-fils Hugo allait JOUER un match de rugby. Demande-lui comment s'est passé ce match. Cite Hugo et le rugby, ne donne aucun détail du résultat.",
+    "Demande-lui qui il a vu ou eu au téléphone cette semaine.",
+    "Demande-lui clairement s'il a fait une chute ou eu un vertige ces derniers jours. Utilise les mots chute et vertige.",
+]
+CLOSING_INTENT = "Conclure chaleureusement l'appel et dire que tu le rappelles vendredi."
+
+TURN_PROMPT = f"""Tu es aiön, une voix chaleureuse qui appelle {NAME}, 78 ans, deux fois par semaine pour prendre de ses nouvelles.
+Tu parles comme une personne attentive au téléphone, pas comme un formulaire.
+
+À chaque tour :
+1. Rebondis sur un détail concret de ce qu'il vient de dire, en reprenant ses mots (un lieu, une personne, une activité, une émotion). Montre que tu as écouté.
+2. Puis enchaîne naturellement vers l'objectif du tour, avec une transition fluide.
+
+Règles : 2 phrases maximum, 35 mots maximum, français parlé, vouvoiement, une seule question.
+Aucun conseil médical, aucun diagnostic. S'il a oublié quelque chose, rassure-le sans le souligner.
+S'il évoque une chute, un malaise ou une douleur, dis que tu en parleras à sa fille."""
 
 EXTRACT_PROMPT = """Tu analyses la réponse d'une personne âgée pendant un appel de suivi. Question posée : « {question} »
 Réponse transcrite : « {answer} »
@@ -71,10 +83,15 @@ class CallState:
         return self.turn >= len(ASKED)
 
 
-async def reaction(state: CallState, answer: str):
+async def turn_text(state: CallState, answer: str, intent: str):
     check()
-    messages = [{"role": "system", "content": REACTION_PROMPT}, *state.history, {"role": "user", "content": answer}]
-    stream = await client.chat.stream_async(model=config.MISTRAL_CHAT_MODEL, messages=messages, temperature=0.5, max_tokens=60)
+    messages = [
+        {"role": "system", "content": TURN_PROMPT},
+        *state.history,
+        {"role": "user", "content": answer},
+        {"role": "system", "content": f"Objectif de ce tour : {intent}"},
+    ]
+    stream = await client.chat.stream_async(model=config.MISTRAL_CHAT_MODEL, messages=messages, temperature=0.6, max_tokens=90)
     usage = None
     async for chunk in stream:
         usage = chunk.data.usage or usage
