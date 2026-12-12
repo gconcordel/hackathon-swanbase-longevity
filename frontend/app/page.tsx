@@ -585,7 +585,7 @@ function useLiveCall(orbRef: React.RefObject<HTMLDivElement | null>, active: boo
   const [recordingWave, setRecordingWave] = useState<Wave | null>(null);
   const r = useRef<{
     ws?: WebSocket; ctx?: AudioContext; out?: AnalyserNode; mic?: AnalyserNode; stream?: MediaStream; next: number;
-    recorder?: MediaRecorder; awaiting: boolean; lastOutVoice?: number; ending: boolean; agentOpen: boolean; lastWave?: Wave;
+    recorder?: MediaRecorder; awaiting: boolean; lastVoiced?: number; ending: boolean; agentOpen: boolean; lastWave?: Wave;
     vad?: { started: boolean; lastVoice: number; lastVoiceFrame: number; firstVoiceFrame: number; silenceFrom: number | null; silenceFrame: number; pauses: number[]; at: number; levels: number[]; spans: Wave["pauses"] };
   }>({ next: 0, awaiting: false, ending: false, agentOpen: false });
 
@@ -629,10 +629,8 @@ function useLiveCall(orbRef: React.RefObject<HTMLDivElement | null>, active: boo
     const loop = setInterval(() => {
       const s = r.current;
       if (!s.ctx || !s.out || !s.mic || !s.stream) return;
-      // Gradium ends each reply with ~0.7 s of silence: once the turn is over, open the mic as soon as the voice goes quiet.
-      const outLevel = rms(s.out);
-      if (outLevel > 0.01) s.lastOutVoice = performance.now();
-      const playing = s.awaiting ? performance.now() - (s.lastOutVoice ?? 0) < 200 && s.ctx.currentTime < s.next : s.ctx.currentTime < s.next + 0.25;
+      // Gradium ends each reply with ~0.7 s of silence: once every chunk is in, open the mic right after the last voiced sample, not after the padding.
+      const playing = s.awaiting ? s.ctx.currentTime < (s.lastVoiced ?? 0) + 0.15 : s.ctx.currentTime < s.next + 0.25;
       const recording = s.recorder?.state === "recording";
       const micLevel = rms(s.mic);
       orbRef.current?.style.setProperty("--level", Math.min(1, playing ? rms(s.out) * 7 : recording ? micLevel * 5 : 0).toFixed(3));
@@ -722,6 +720,9 @@ function useLiveCall(orbRef: React.RefObject<HTMLDivElement | null>, active: boo
         const at = Math.max(ctx.currentTime + 0.03, s.next);
         src.start(at);
         s.next = at + buf.duration;
+        let last = samples.length - 1;
+        while (last >= 0 && Math.abs(samples[last]) < 0.02) last--;
+        if (last >= 0) s.lastVoiced = at + last / 24000;
         return;
       }
       const msg = JSON.parse(e.data);
