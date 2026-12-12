@@ -9,14 +9,14 @@ import numpy as np
 
 from backend.voice.pipeline import GradiumSpeech
 
-VOICES = {"aion": "0fvH6XAKvA748v2v", "user": "F7Iib4MAyHIRed0x"}  # Tiphaine, Armand
+VOICES = {"aion": "0fvH6XAKvA748v2v", "user": "BctsnneN8cVmcLdd"}  # Tiphaine, Thaumaste (older male)
 SESSIONS = asyncio.Semaphore(2)  # Gradium free plan: 2 concurrent TTS sessions
 FRONT = Path(__file__).resolve().parents[2] / "frontend"
 SCRIPT = FRONT / "app" / "demo-script.json"
 OUT = FRONT / "public" / "demo"
 
 
-PAUSES_MS = {1: [1100], 3: [1500, 2100], 5: [1600], 7: [2300], 9: [1700]}  # Robert's hesitations, inserted as real silence
+PAUSES_MS = {1: [1100], 3: [1500, 2100], 5: [1600], 7: [800, 2300], 9: [1700]}  # Robert's hesitations, inserted as real silence
 
 
 async def synth(text: str, voice: str) -> np.ndarray:

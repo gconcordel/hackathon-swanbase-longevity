@@ -1,28 +1,28 @@
 [
   {
     "who": "aion",
-    "text": "Bonjour Robert, c'est Clara ! Comment allez-vous aujourd'hui ?",
-    "ms": 2827
+    "text": "Bonjour Robert, c'est Clara ! Je ne vous dérange pas en plein jardinage, j'espère ?",
+    "ms": 4259
   },
   {
     "who": "user",
-    "text": "Oh… bonjour. Ça va, ça va.",
+    "text": "Oh… non, non. Bonjour. Ça va, ça va.",
     "reveals": [
       "tone"
     ],
     "pauses_ms": [
       1100
     ],
-    "ms": 3088
+    "ms": 3587
   },
   {
     "who": "aion",
-    "text": "Ah, ça me fait plaisir de vous entendre ! Et vos tulipes, elles commencent à sortir ?",
-    "ms": 4077
+    "text": "Ici il a gelé toute la nuit. Je pensais à vos tulipes, elles ont tenu le coup ?",
+    "ms": 4052
   },
   {
     "who": "user",
-    "text": "Les tulipes… [[je ne suis pas allé au jardin.]] Il faisait trop froid. Je suis resté… à la maison, surtout.",
+    "text": "Les tulipes… [[je ne suis pas allé voir]], à vrai dire. Il faisait trop froid. Je suis resté… à la maison, surtout.",
     "reveals": [
       "pauses",
       "vocab",
@@ -35,29 +35,29 @@
       1500,
       2100
     ],
-    "ms": 9157
+    "ms": 9786
   },
   {
     "who": "aion",
-    "text": "Oh, ce froid, il ne donne pas envie de sortir… Et samedi, vous êtes allé au marché avec Simone ?",
-    "ms": 4834
+    "text": "Avec ce temps, je vous comprends. Et le marché du samedi avec Simone, vous y êtes allé quand même ?",
+    "ms": 4736
   },
   {
     "who": "user",
-    "text": "Non… [[j'y suis pas allé.]] Je l'ai pas vue, Simone.",
+    "text": "Non… [[pas cette fois.]] Simone, je ne l'ai pas vue.",
     "pauses_ms": [
       1600
     ],
-    "ms": 4103
+    "ms": 4320
   },
   {
     "who": "aion",
-    "text": "D'accord. Et votre petit-fils Hugo, il avait son grand match de rugby. Comment ça s'est passé ?",
-    "ms": 5105
+    "text": "Ah, ça vous a manqué, j'imagine. Et Hugo, son grand match de samedi, alors, ils ont gagné ?",
+    "ms": 4789
   },
   {
     "who": "user",
-    "text": "Hugo ? Son match… [[je ne sais plus très bien.]] Il a dû me le dire.",
+    "text": "Hugo ? Ah… samedi… [[je ne sais plus très bien.]] Il a dû me le dire.",
     "reveals": [
       "recall"
     ],
@@ -65,18 +65,19 @@
       "rappel manqué"
     ],
     "pauses_ms": [
+      800,
       2300
     ],
-    "ms": 5649
+    "ms": 7347
   },
   {
     "who": "aion",
-    "text": "Ce n'est pas grave, vous lui demanderez dimanche. Et Sophie, vous avez eu de ses nouvelles ?",
-    "ms": 4164
+    "text": "Ce n'est pas grave, vous lui demanderez le score dimanche, il sera ravi de vous raconter. Et Sophie, vous avez eu de ses nouvelles cette semaine ?",
+    "ms": 6805
   },
   {
     "who": "user",
-    "text": "Elle m'a appelé. Sinon… [[pas grand monde.]]",
+    "text": "Elle m'a appelé. Sinon… [[pas grand monde]], cette semaine.",
     "reveals": [
       "people"
     ],
@@ -86,24 +87,24 @@
     "pauses_ms": [
       1700
     ],
-    "ms": 3666
+    "ms": 4656
   },
   {
     "who": "aion",
-    "text": "Je comprends. Et vous n'avez pas fait de chute, pas eu de vertige ces jours-ci ?",
-    "ms": 3686
+    "text": "Ça vous fera du bien de la voir. Et pour descendre à la cave chercher vos bulbes, les escaliers ne sont pas trop raides ?",
+    "ms": 5711
   },
   {
     "who": "user",
-    "text": "Non non, ça va de ce côté-là.",
+    "text": "Non, ça va, je me tiens à la rampe. Je fais attention.",
     "reveals": [
       "falls"
     ],
-    "ms": 1306
+    "ms": 2813
   },
   {
     "who": "aion",
-    "text": "Tant mieux. Je vous rappelle vendredi, Robert. Prenez bien soin de vous.",
-    "ms": 3686
+    "text": "Vous avez bien raison. Je vous rappelle vendredi, Robert, et vous me direz pour les tulipes. Prenez soin de vous.",
+    "ms": 5448
   }
 ]
