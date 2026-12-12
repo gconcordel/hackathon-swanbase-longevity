@@ -13,6 +13,18 @@ CONFIRMATION_TESTS = {
     "glycemie": "HbA1c (hémoglobine glyquée)",
 }
 
+CONTEXT_LABELS = {
+    "creatine": "supplémentation en créatine",
+    "intense_exercise": "sport intense avant les prélèvements",
+    "high_protein_diet": "alimentation très riche en protéines",
+    "dehydration": "hydratation insuffisante",
+    "nsaids": "prise régulière d'anti-inflammatoires",
+    "diabetes_family_history": "antécédents familiaux de diabète",
+    "alcohol": "consommation d'alcool",
+    "medication_other": "autre traitement",
+    "none": "aucun facteur particulier",
+}
+
 MARKER_LABELS = {
     "egfr": "DFG estimé (fonction rénale)",
     "creatinine": "créatinine",
@@ -120,7 +132,7 @@ def generate_letter(session: PatientSession) -> dict:
             lines.append(f"  Contexte : {alert['context_effect']}")
         lines.append(f"  Examen de confirmation suggéré : {' ; '.join(alert['confirmation_tests'])}.")
     if session.context:
-        lines += ["", "Contexte déclaré par le patient : " + ", ".join(session.context) + "."]
+        lines += ["", "Contexte déclaré par le patient : " + ", ".join(CONTEXT_LABELS[f] for f in session.context) + "."]
     lines += [
         "",
         "Ces éléments sont des signaux de dépistage, pas un diagnostic. Ils sont transmis pour votre appréciation clinique.",
