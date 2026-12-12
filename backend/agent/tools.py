@@ -73,15 +73,26 @@ def _adjusted_alerts(session: PatientSession) -> list[dict]:
     return alerts
 
 
+SIGNAL_SUMMARIES = {
+    ("rein", "declin_progressif"): "la fonction des reins baisse régulièrement depuis plusieurs bilans, plus vite que l'âge ne l'explique",
+    ("rein", "saut_recent"): "seuls le ou les derniers bilans montrent une hausse soudaine de la créatinine ; avant, les reins étaient stables",
+    ("foie", "declin_progressif"): "les enzymes du foie et le score de fibrose montent doucement depuis plusieurs bilans",
+    ("glycemie", "declin_progressif"): "la glycémie et les triglycérides montent doucement depuis plusieurs bilans, tout en restant dans la norme",
+}
+
+
 def get_overview(session: PatientSession) -> dict:
     labs = session.labs
+    alerts = _adjusted_alerts(session)
     return {
+        "resume": "; ".join(SIGNAL_SUMMARIES[(a["radar"], a["pattern"])] for a in alerts)
+        or "aucun signal : les bilans sont stables et cohérents avec l'âge, rien à surveiller de particulier",
         "patient_id": session.patient_id,
         "nb_bilans": len(labs),
         "premier_bilan": str(labs["date"].min())[:10],
         "dernier_bilan": str(labs["date"].max())[:10],
         "age_actuel": int(labs["age"].max()),
-        "alertes": _adjusted_alerts(session),
+        "alertes": alerts,
         "contexte_declare": session.context,
     }
 
@@ -105,7 +116,9 @@ def get_trajectory(session: PatientSession, marker: str) -> dict:
     }
 
 
-def record_context(session: PatientSession, factor: str, details: str = "") -> dict:
+def record_context(session: PatientSession, factor: str, present: bool, details: str = "") -> dict:
+    if not present:
+        return {"contexte_enregistre": None, "alertes_mises_a_jour": _adjusted_alerts(session)}
     session.context[factor] = details
     session.events.append({"type": "context", "factor": factor})
     return {"contexte_enregistre": factor, "alertes_mises_a_jour": _adjusted_alerts(session)}
@@ -163,7 +176,7 @@ TOOL_SCHEMAS = [
     },
     {
         "name": "record_context",
-        "description": "Enregistre une information de contexte donnée par le patient qui peut fausser un marqueur, et renvoie les alertes recalculées.",
+        "description": "Enregistre la réponse du patient sur un facteur qui peut fausser un marqueur, et renvoie les alertes recalculées. present=true seulement si la personne CONFIRME le facteur ; si elle dit non ou ne sait pas, present=false.",
         "input_schema": {
             "type": "object",
             "properties": {
@@ -171,9 +184,10 @@ TOOL_SCHEMAS = [
                     "type": "string",
                     "enum": sorted(CREATININE_CONFOUNDERS) + ["none", "diabetes_family_history", "alcohol", "medication_other"],
                 },
+                "present": {"type": "boolean"},
                 "details": {"type": "string"},
             },
-            "required": ["factor", "details"],
+            "required": ["factor", "present", "details"],
             "additionalProperties": False,
         },
     },
