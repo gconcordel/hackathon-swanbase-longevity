@@ -77,8 +77,7 @@ def directive(state, label: str, max_turns: int) -> str:
         return "Début d'appel : fais la conversation, rebondis sur ce qui vient d'être dit ou sur la fiche. Ne lance pas encore un domaine."
     done = ", ".join(DOMAINS[t]["label"] for t in DOMAINS if t not in state.remaining()) or "aucun"
     todo = "\n".join(
-        f"- {DOMAINS[t]['label']} : d'abord {DOMAINS[t]['angles'][0]}"
-        + (f", et seulement ensuite {DOMAINS[t]['angles'][1]}" if len(DOMAINS[t]["angles"]) > 1 else "")
+        f"- {DOMAINS[t]['label']} : demande d'abord {' ; ensuite, '.join(DOMAINS[t]['angles'])}"
         for t in state.remaining()
     )
     pressure = (
@@ -86,7 +85,8 @@ def directive(state, label: str, max_turns: int) -> str:
     )
     return (
         f"Échange n°{state.turn + 1} sur {max_turns} environ. Domaines déjà explorés ou écartés : {done}.\n"
-        f"Domaines à explorer quand une transition naturelle se présente, toujours par l'angle le plus indirect :\n{todo}{pressure}"
+        f"Domaines à explorer quand une transition naturelle se présente, toujours par l'angle le plus indirect. "
+        f"Ces questions sont des exemples : dis-les avec tes mots, en partant de ce qui vient d'être dit.\n{todo}{pressure}"
     )
 
 
