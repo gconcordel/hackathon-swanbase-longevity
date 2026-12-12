@@ -1,4 +1,4 @@
 :HL["/hackathon-swanbase-longevity/_next/static/chunks/3e0-zcgj_j536.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"D0FUK1lhmQ8nInEdS9xCp","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"jfAB0saFEsxtGFQliL971","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
