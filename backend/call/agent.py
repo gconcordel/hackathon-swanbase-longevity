@@ -69,6 +69,14 @@ SCHEMA = {
     "additionalProperties": False,
 }
 
+ASK_MARKERS = {"recall": ("rugby", "match"), "falls": ("chute", "vertige")}
+
+
+def asked_topics(reply: str) -> set[str]:
+    low = reply.lower()
+    return {t for t, words in ASK_MARKERS.items() if "?" in reply and any(w in low for w in words)}
+
+
 REVEALS = {"week": ["outings"], "recall": ["recall"], "people": ["people"], "falls": ["falls"]}
 BASELINE_TTR = 0.78
 
@@ -86,6 +94,7 @@ class CallState:
     falls: bool = False
     revealed: set[str] = field(default_factory=set)
     covered: set[str] = field(default_factory=set)
+    just_asked: set[str] = field(default_factory=set)
     closing: bool = False
 
     def remaining(self) -> list[str]:
@@ -141,7 +150,8 @@ def absorb(state: CallState, answer: str, pauses_ms: list[float], obs: dict) -> 
     if obs["recall"] != "not_asked":
         state.recall = obs["recall"]
     state.falls = state.falls or obs["falls"]
-    state.covered |= set(obs["covered"])
+    # Any answer to a direct question closes that topic, even a bare "non, ça va".
+    state.covered |= set(obs["covered"]) | state.just_asked
     state.revealed |= {"pauses", "vocab", "tone"}
     for topic in obs["covered"]:
         state.revealed |= set(REVEALS[topic])

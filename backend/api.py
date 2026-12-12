@@ -180,6 +180,7 @@ async def call(ws: WebSocket):
                 )
                 state.history += [{"role": "user", "content": answer}, {"role": "assistant", "content": reply}]
                 state.turn += 1
+                state.just_asked = call_agent.asked_topics(reply)
                 pending_pauses = []
                 if state.closing:
                     await ws.send_json({"type": "call_end", "summary": call_agent.summary(state)})
