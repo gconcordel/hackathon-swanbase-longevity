@@ -1104,9 +1104,17 @@ export default function CallDemo() {
         </section>
 
         <section className="flex min-h-0 flex-col">
-          <div className="mb-5">
-            <h2 className="text-xs font-medium font-mono uppercase tracking-[0.16em] text-muted">Signaux suivis</h2>
-            <p className="mt-1 text-xs text-muted">Comparés à la référence personnelle de {name} · 12 semaines</p>
+          <div className="mb-5 flex items-start justify-between gap-4">
+            <div>
+              <h2 className="text-xs font-medium font-mono uppercase tracking-[0.16em] text-muted">Signaux suivis</h2>
+              <p className="mt-1 text-xs text-muted">Comparés à la référence personnelle de {name} · 12 semaines</p>
+            </div>
+            <button
+              onClick={() => setScreen("actions")}
+              className="shrink-0 rounded-full border border-[#4a8a73]/40 bg-white px-4 py-1.5 text-sm font-medium text-[#3d7562] transition hover:bg-[#4a8a73] hover:text-white"
+            >
+              Rapport et suite →
+            </button>
           </div>
           <div className="min-h-0 flex-1 space-y-3 overflow-hidden">
             {view.phase === "ended" && (!isLive || live.summary) && (

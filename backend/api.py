@@ -156,9 +156,9 @@ async def call(ws: WebSocket):
                 buffer += piece
                 await ws.send_json({"type": "text", "text": piece})
                 *sentences, buffer = SENTENCE_END.split(buffer)
+                # No flush between sentences: each flush makes Gradium close the utterance with ~1 s of silence.
                 for sentence in sentences:
                     await speech.say(sentence + " ")
-                    await speech.flush()
             if buffer.strip():
                 await speech.say(buffer)
                 await speech.flush()
