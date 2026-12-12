@@ -66,6 +66,8 @@ def directive(state, label: str, max_turns: int) -> str:
         return "La personne n'a pas entendu ou pas compris : redis ta dernière question plus simplement, en moins de 12 mots."
     if label == "refus" and asked:
         state.declined.add(asked)
+    if "falls" in state.remaining() and label != "fin" and max_turns - 3 <= state.turn < max_turns - 1:
+        return "Avant de conclure, demande-lui directement et avec douceur s'il a fait une chute ou eu un vertige ces derniers jours. Utilise les mots chute et vertige."
     if label == "fin" or state.turn >= max_turns - 1 or not state.remaining():
         state.closing = True
         return CLOSING

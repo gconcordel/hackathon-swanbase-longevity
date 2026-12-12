@@ -148,7 +148,14 @@ def absorb(state: CallState, answer: str, pauses_ms: list[float], obs: dict) -> 
         state.recall = obs["recall"]
     state.falls = state.falls or obs["falls"]
     # Any answer to a direct question closes that topic, even a bare "non, ça va".
-    state.covered |= set(obs["covered"]) | state.just_asked
+    # Safety topics close only on a direct question or an explicit mention, never on an indirect angle.
+    asked = rules.topic_of(state.history[-1]["content"]) if state.history else None
+    covered = set(obs["covered"]) - {"falls", "mood"}
+    if obs["falls"]:
+        covered.add("falls")
+    if "mood" in obs["covered"] and asked == "mood":
+        covered.add("mood")
+    state.covered |= covered | state.just_asked
     state.revealed |= {"pauses", "vocab", "tone"}
     for topic in obs["covered"]:
         state.revealed |= set(REVEALS[topic])
