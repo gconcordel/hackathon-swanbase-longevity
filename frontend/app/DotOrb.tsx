@@ -11,9 +11,9 @@ const SPHERE = Array.from({ length: POINTS }, (_, i) => {
 });
 
 const TONES: Record<string, [number, number, number]> = {
-  speaking: [31, 79, 209],
-  listening: [224, 69, 43],
-  idle: [59, 107, 230],
+  speaking: [74, 138, 115],
+  listening: [217, 98, 59],
+  idle: [95, 156, 134],
 };
 
 /** Fibonacci sphere of dots; reads --level and data-state from its own element, which the voice code already drives. */

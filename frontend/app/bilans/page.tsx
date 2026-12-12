@@ -63,7 +63,7 @@ function TrajectoryCard({ name, marker, alert }: { name: string; marker: Marker;
   return (
     <div className="rise rounded-[28px] border border-line bg-paper/90 p-8 shadow-[0_30px_60px_-40px_rgba(60,40,20,0.35)] backdrop-blur">
       <div className="flex items-baseline justify-between gap-4">
-        <h2 className="font-serif text-2xl">{FRIENDLY_TITLES[name] ?? name}</h2>
+        <h2 className="font-sans text-2xl">{FRIENDLY_TITLES[name] ?? name}</h2>
         <span className="text-sm text-muted">
           {marker.points[0].date.slice(0, 4)} – {marker.points.at(-1)!.date.slice(0, 4)}
         </span>
@@ -74,26 +74,26 @@ function TrajectoryCard({ name, marker, alert }: { name: string; marker: Marker;
           <ComposedChart data={data} margin={{ top: 28, right: 16, bottom: 0, left: 16 }}>
             <defs>
               <linearGradient id="trend" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#e0452b" stopOpacity={0.18} />
-                <stop offset="100%" stopColor="#e0452b" stopOpacity={0} />
+                <stop offset="0%" stopColor="#d9623b" stopOpacity={0.18} />
+                <stop offset="100%" stopColor="#d9623b" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <ReferenceArea y1={lo ?? yMin} y2={hi ?? yMax} fill="#3b6be6" fillOpacity={0.12} />
+            <ReferenceArea y1={lo ?? yMin} y2={hi ?? yMax} fill="#7f9c86" fillOpacity={0.12} />
             {lo !== null && (
-              <ReferenceLine y={lo} stroke="#3b6be6" strokeDasharray="3 5" label={{ value: "limite du labo", fill: "#173da6", fontSize: 13, position: "insideBottomRight" }} />
+              <ReferenceLine y={lo} stroke="#7f9c86" strokeDasharray="3 5" label={{ value: "limite du labo", fill: "#5d7a65", fontSize: 13, position: "insideBottomRight" }} />
             )}
             {alert && (
               <ReferenceLine
                 x={toTs(alert.first_detectable)}
-                stroke="#e0452b"
+                stroke="#d9623b"
                 strokeWidth={1.5}
-                label={{ value: "aiön l'aurait vu ici", fill: "#e0452b", fontSize: 13, position: "top" }}
+                label={{ value: "aiön l'aurait vu ici", fill: "#d9623b", fontSize: 13, position: "top" }}
               />
             )}
             <XAxis dataKey="ts" type="number" scale="time" domain={[t0 - 150 * DAY, "dataMax"]} tickFormatter={(ts) => new Date(ts).getFullYear().toString()} stroke="#b8ad9e" tickLine={false} axisLine={false} fontSize={13} />
             <YAxis domain={[yMin, yMax]} hide />
-            <Area dataKey="fit" stroke="#e0452b" strokeWidth={2.5} strokeDasharray="7 6" fill="url(#trend)" isAnimationActive animationDuration={1400} />
-            <Line dataKey="value" stroke="#0b1b33" strokeWidth={0} dot={{ r: 6, fill: "#0b1b33", stroke: "#ffffff", strokeWidth: 3 }} isAnimationActive={false} />
+            <Area dataKey="fit" stroke="#d9623b" strokeWidth={2.5} strokeDasharray="7 6" fill="url(#trend)" isAnimationActive animationDuration={1400} />
+            <Line dataKey="value" stroke="#1f1b16" strokeWidth={0} dot={{ r: 6, fill: "#1f1b16", stroke: "#ffffff", strokeWidth: 3 }} isAnimationActive={false} />
           </ComposedChart>
         </ResponsiveContainer>
       </div>
@@ -108,7 +108,7 @@ function LetterCard({ text, onClose }: { text: string; onClose: () => void }) {
         <Wordmark />
         <span className="text-xs uppercase tracking-[0.2em] text-muted">Pour votre médecin</span>
       </div>
-      <pre className="whitespace-pre-wrap font-serif text-[15px] leading-relaxed text-ink">{text}</pre>
+      <pre className="whitespace-pre-wrap font-sans text-[15px] leading-relaxed text-ink">{text}</pre>
       <div className="no-print mt-8 flex gap-3">
         <button onClick={() => window.print()} className="rounded-full bg-ink px-6 py-3 text-paper transition hover:opacity-90">
           Imprimer
@@ -307,7 +307,7 @@ export default function Home() {
       <main className="relative z-10 flex min-h-screen flex-col items-center justify-center px-8">
         <div className="rise text-center">
           <Wordmark className="text-[9rem] leading-none" dotTop="0.27em" />
-          <p className="mt-6 font-serif text-2xl font-light text-muted">Vos anciennes prises de sang ont des choses à vous dire.</p>
+          <p className="mt-6 font-sans text-2xl font-light text-muted">Vos anciennes prises de sang ont des choses à vous dire.</p>
         </div>
         <label
           onDragOver={(e) => e.preventDefault()}
@@ -348,12 +348,12 @@ export default function Home() {
 
           <div className="mt-14 min-h-[9rem] max-w-xl">
             {!connected && !turns.length ? (
-              <p className="font-serif text-3xl font-light leading-snug">J&apos;ai vos {patient.overview.nb_bilans} bilans. On en parle ?</p>
+              <p className="font-sans text-3xl font-light leading-snug">J&apos;ai vos {patient.overview.nb_bilans} bilans. On en parle ?</p>
             ) : (
               <>
                 {lastUser && <p className="mb-4 text-lg italic text-muted">« {lastUser.text} »</p>}
                 {lastAgent && !lastUser && (
-                  <p key={turns.length} className="rise font-serif text-[1.7rem] font-light leading-snug">
+                  <p key={turns.length} className="rise font-sans text-[1.7rem] font-light leading-snug">
                     {lastAgent.text}
                   </p>
                 )}
