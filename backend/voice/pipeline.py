@@ -109,7 +109,7 @@ class GradiumSpeech:
                 break
 
     async def say(self, text: str):
-        text = text.replace("aiön", "aïone").replace("Aiön", "Aïone").strip()
+        text = text.replace("aiön", "aïe-onne").replace("Aiön", "Aïe-onne").strip()
         if text:
             await self.ws.send(json.dumps({"type": "text", "text": text}))
 
