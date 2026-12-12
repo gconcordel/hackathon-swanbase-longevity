@@ -314,7 +314,7 @@ function Home({ onLive, onDemo }: { onLive: () => void; onDemo: () => void }) {
       </button>
       {STATIC && (
         <p className="rise mt-6 max-w-md text-center text-sm leading-relaxed text-muted" style={{ animationDelay: "360ms" }}>
-          Démo préenregistrée : un vrai appel joué avec nos voix de synthèse.
+          Démo préenregistrée : un appel scénarisé, joué avec nos voix de synthèse.
           <br />
           Le mode live (conversation en direct avec Clara) tourne en local, on ne le met pas en ligne pour ne pas brûler nos crédits d&apos;IA.
         </p>
