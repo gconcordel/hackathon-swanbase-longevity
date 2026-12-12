@@ -230,8 +230,11 @@ function SignalCard({ signal, revealed, upto }: { signal: Signal; revealed: Set<
   const seen = signal.metrics.filter((m) => revealed.has(m.id));
   const status = seen.length ? seen.reduce<Status>((s, m) => (RANK[m.status] > RANK[s] ? m.status : s), "stable") : null;
   const drifts = signal.metrics.map(driftIndex).filter((d): d is number => d !== null && d < upto);
+  // Remounting on a new key replays the flash each time a new off-baseline finding appears in this card.
+  const findings = seen.filter((m) => m.status !== "stable").map((m) => m.id).join(",");
   return (
-    <div className="rounded-2xl border border-[#e8e4dc] bg-white px-4 py-3 shadow-[0_10px_30px_-20px_rgba(40,60,50,0.25)]">
+    <div className="relative rounded-2xl border border-[#e8e4dc] bg-white px-4 py-3 shadow-[0_10px_30px_-20px_rgba(40,60,50,0.25)]">
+      {findings && <div key={findings} className="flash-red pointer-events-none absolute -inset-px rounded-2xl" />}
       <div className="mb-2 flex items-start justify-between">
         <div>
           <h3 className="text-[15px] font-medium text-ink">{signal.title}</h3>
