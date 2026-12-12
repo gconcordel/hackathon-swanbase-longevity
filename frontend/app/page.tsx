@@ -36,7 +36,8 @@ const RANK: Record<Status, number> = { stable: 0, watch: 1, signal: 2 };
 function series(start: number, end: number, noise: number, seed: number, driftFrom = 13): number[] {
   return Array.from({ length: HISTORY }, (_, i) => {
     const t = i < driftFrom ? 0 : (i - driftFrom) / (HISTORY - 1 - driftFrom);
-    const jitter = Math.sin(i * 12.9898 + seed * 78.233) * noise;
+    const hash = Math.sin(i * 12.9898 + seed * 78.233) * 43758.5453;
+    const jitter = ((hash - Math.floor(hash)) * 2 - 1) * noise;
     return start + (end - start) * t + jitter;
   });
 }
@@ -285,61 +286,81 @@ function Home({ onLive, onDemo }: { onLive: () => void; onDemo: () => void }) {
   );
 }
 
-function PauseChart({ upto }: { upto: number }) {
-  const metric = SIGNALS[0].metrics[0];
-  const W = 640;
-  const H = 165;
-  const all = metric.history;
-  const lo = Math.min(...all) - 0.1;
-  const hi = Math.max(...all) + 0.1;
-  const x = (i: number) => 24 + (i / (HISTORY - 1)) * (W - 48);
-  const y = (v: number) => H - 30 - ((v - lo) / (hi - lo)) * (H - 60);
-  const base = all.slice(0, 12);
-  const shown = all.slice(0, upto);
-  const drift = driftIndex(metric)!;
-  const past = upto > drift;
-  const line = shown.map((v, i) => `${x(i)},${y(v)}`).join(" ");
+const avg = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+const metricById = (id: string) => SIGNALS.flatMap((s) => s.metrics).find((m) => m.id === id)!;
+const DOMAINS = [
+  { id: "cognition", title: "Mémoire & langage", metric: metricById("pauses"), what: "pauses en parlant", worse: 1, color: "#d9623b" },
+  { id: "mood", title: "Humeur & lien social", metric: metricById("people"), what: "proches évoqués", worse: -1, color: "#d39a2e" },
+  { id: "frailty", title: "Mobilité", metric: metricById("outings"), what: "sorties", worse: -1, color: "#6a5acd" },
+];
+// Each metric in standard deviations from its own 12-week baseline, signed so that "worse" always points up.
+const driftSeries = (d: (typeof DOMAINS)[number]) => {
+  const base = d.metric.history.slice(0, 12);
+  const mu = avg(base);
+  const sd = Math.sqrt(avg(base.map((v) => (v - mu) ** 2)));
+  const raw = d.metric.history.map((v) => (d.worse * (v - mu)) / sd);
+  return raw.map((_, i) => avg(raw.slice(Math.max(0, i - 2), i + 1)));
+};
+const MEDICAL = [
+  ["Antécédents", "Hypertension traitée, diabète de type 2"],
+  ["Traitement", "Amlodipine 5 mg, metformine 1 g"],
+  ["Dernier bilan cognitif", "MMSE 28/30, mars 2025 (normal)"],
+  ["Médecin traitant", "Dr Lefèvre"],
+];
+
+function OverlayChart() {
+  const W = 680;
+  const H = 260;
+  const series = DOMAINS.map(driftSeries);
+  const lo = -3;
+  const hi = Math.ceil(Math.max(...series.flat())) + 0.5;
+  const x = (i: number) => 30 + (i / (HISTORY - 1)) * (W - 150);
+  const y = (v: number) => 20 + ((hi - v) / (hi - lo)) * (H - 50);
+  const band = 2;
+  const labelY: number[] = [];
+  series
+    .map((sr, k) => ({ k, y: y(sr.at(-1)!) }))
+    .sort((a, b) => a.y - b.y)
+    .forEach(({ k, y: ly }, n, arr) => (labelY[k] = n ? Math.max(ly, labelY[arr[n - 1].k] + 16) : ly));
+  const path = (sr: number[]) => sr.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
   return (
     <svg width="100%" viewBox={`0 0 ${W} ${H}`} className="overflow-visible">
-      <rect x={24} y={y(Math.max(...base))} width={W - 48} height={y(Math.min(...base)) - y(Math.max(...base))} rx={6} fill="#5f9c86" opacity={0.1} />
-      <text x={W - 24} y={y(Math.min(...base)) + 16} textAnchor="end" fontSize={12} fill="#5f9c86">
-        sa zone habituelle
-      </text>
-      {[0, 7, 15, 22].map((i) => (
-        <text key={i} x={x(i)} y={H - 6} textAnchor="middle" fontSize={11} fill="#a59c90">
-          sem. {week(i)}
+      <g className="fade-in" style={{ animationDelay: "200ms" }}>
+        <rect x={30} y={y(band)} width={W - 150} height={y(-band) - y(band)} rx={6} fill="#5f9c86" opacity={0.12} />
+        <line x1={30} x2={W - 120} y1={y(0)} y2={y(0)} stroke="#5f9c86" strokeDasharray="2 4" opacity={0.6} />
+        <text x={36} y={y(-band) + 16} fontSize={11} fill="#5f9c86">
+          sa normale · ±2 écarts-types
         </text>
-      ))}
-      {shown.length > 1 && (
-        <polyline points={line} fill="none" stroke={past ? "#d9623b" : "#4a8a73"} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" style={{ transition: "stroke 600ms" }} />
-      )}
-      {shown.length > 0 && <circle cx={x(shown.length - 1)} cy={y(shown.at(-1)!)} r={5} fill={past ? "#d9623b" : "#4a8a73"} stroke="white" strokeWidth={2} />}
-      {past && (
-        <g className="word-in">
-          <line x1={x(drift)} x2={x(drift)} y1={14} y2={H - 30} stroke="#d9623b" strokeDasharray="3 4" />
-          <text x={x(drift) - 8} y={22} textAnchor="end" fontSize={12} fontWeight={600} fill="#b14a27">
-            sort de sa zone · sem. {week(drift)}
+        {[0, 7, 15, 22].map((i) => (
+          <text key={i} x={x(i)} y={H - 4} textAnchor="middle" fontSize={11} fill="#a59c90">
+            sem. {week(i)}
           </text>
-        </g>
-      )}
+        ))}
+        <text x={24} y={y(hi) + 4} fontSize={11} fill="#a59c90">
+          ↑ s&apos;écarte de sa normale
+        </text>
+      </g>
+      {DOMAINS.map((d, k) => {
+        const sr = series[k];
+        const delay = 700 + k * 350;
+        const end = sr.at(-1)!;
+        const drift = driftIndex(d.metric)!;
+        return (
+          <g key={d.id}>
+            <path d={path(sr)} pathLength={1} fill="none" stroke={d.color} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" className="draw" style={{ animationDelay: `${delay}ms` }} />
+            <circle cx={x(drift)} cy={y(sr[drift])} r={4} fill="white" stroke={d.color} strokeWidth={2} className="pop" style={{ animationDelay: `${delay + 2200 * (drift / (HISTORY - 1))}ms` }} />
+            <circle cx={x(HISTORY - 1)} cy={y(end)} r={5} fill={d.color} stroke="white" strokeWidth={2} className="pop" style={{ animationDelay: `${delay + 2200}ms` }} />
+            <text x={x(HISTORY - 1) + 12} y={labelY[k] + 4} fontSize={12} fontWeight={600} fill={d.color} className="fade-in" style={{ animationDelay: `${delay + 2300}ms` }}>
+              {d.title.split(" ")[0]} +{end.toFixed(1).replace(".", ",")} σ
+            </text>
+          </g>
+        );
+      })}
     </svg>
   );
 }
 
 function Report({ name, onCall, onBack }: { name: string; onCall: () => void; onBack: () => void }) {
-  const [upto, setUpto] = useState(1);
-  useEffect(() => {
-    let tick: ReturnType<typeof setInterval> | undefined;
-    const start = setTimeout(() => {
-      tick = setInterval(() => setUpto((u) => Math.min(HISTORY, u + 1)), 150);
-    }, 1100);
-    return () => {
-      clearTimeout(start);
-      clearInterval(tick);
-    };
-  }, []);
-  const done = upto >= HISTORY;
-
   return (
     <main className="relative z-10 min-h-screen bg-[#f6f7f5]">
       <header className="flex items-center justify-between border-b border-[#ebe7df] px-10 py-5">
@@ -349,39 +370,56 @@ function Report({ name, onCall, onBack }: { name: string; onCall: () => void; on
         <span className="text-sm text-muted">Mardi 12 décembre</span>
       </header>
 
-      <div className="mx-auto grid max-w-[1200px] grid-cols-[320px_1fr] items-center gap-16 px-10 pt-20">
-        <aside className="rise">
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#e4eee9] font-sans text-2xl text-[#4a8a73]">RM</div>
-          <h1 className="mt-5 font-sans text-4xl font-light">{name} Martin</h1>
-          <p className="mt-1 text-muted">78 ans · veuf, vit seul à Lyon</p>
+      <div className="mx-auto grid max-w-[1200px] grid-cols-[300px_1fr] gap-16 px-10 pt-12">
+        <aside>
+          <div className="rise flex h-16 w-16 items-center justify-center rounded-full bg-[#e4eee9] text-2xl text-[#4a8a73]">RM</div>
+          <h1 className="rise mt-5 text-4xl font-light" style={{ animationDelay: "60ms" }}>{name} Martin</h1>
+          <p className="rise mt-1 text-muted" style={{ animationDelay: "120ms" }}>78 ans · veuf, vit seul à Lyon</p>
 
-          <p className="mt-6 text-[15px] text-muted">Proches : Sophie, sa fille · Hugo, son petit-fils</p>
-          <p className="mt-1 text-[15px] text-muted">Suivi depuis 12 semaines, 2 appels par semaine</p>
+          <dl className="mt-7 space-y-3 border-t border-[#ebe7df] pt-5">
+            {MEDICAL.map(([k, v], i) => (
+              <div key={k} className="rise" style={{ animationDelay: `${200 + i * 70}ms` }}>
+                <dt className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">{k}</dt>
+                <dd className="text-[15px] text-ink">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="rise mt-6 border-t border-[#ebe7df] pt-5 text-sm text-muted" style={{ animationDelay: "500ms" }}>
+            Proches : Sophie, sa fille · Hugo, son petit-fils
+            <br />
+            Suivi par aiön depuis 12 semaines, 2 appels par semaine
+          </p>
         </aside>
 
         <section>
-          <p className="rise text-xs font-medium font-mono uppercase tracking-[0.16em] text-muted" style={{ animationDelay: "150ms" }}>
+          <p className="rise font-mono text-xs uppercase tracking-[0.16em] text-muted" style={{ animationDelay: "150ms" }}>
             Ce que ses 23 derniers appels montrent
           </p>
-          <h2 className="rise mt-2 max-w-2xl font-sans text-[1.75rem] font-light leading-snug" style={{ animationDelay: "250ms" }}>
-            Depuis quelques semaines, {name} marque des pauses de plus en plus longues en parlant.
+          <h2 className="rise mt-2 max-w-2xl text-[1.75rem] font-light leading-snug" style={{ animationDelay: "250ms" }}>
+            Depuis quelques semaines, trois signaux de {name} s&apos;écartent <span className="text-[#b14a27]">ensemble</span> de sa normale.
           </h2>
 
-          <div className="rise mt-5 rounded-2xl border border-[#e8e4dc] bg-white px-6 pb-3 pt-4" style={{ animationDelay: "400ms" }}>
-            <div className="flex items-baseline justify-between">
-              <p className="text-[14px] text-ink">Durée moyenne des pauses</p>
-              <p className="text-sm text-muted">
-                d&apos;habitude 0,8 s → <span className={done ? "font-medium text-[#b14a27]" : ""}>aujourd&apos;hui 1,3 s</span>
-              </p>
-            </div>
-            <PauseChart upto={upto} />
+          <div className="rise mt-5 rounded-2xl border border-[#e8e4dc] bg-white px-6 pb-4 pt-5" style={{ animationDelay: "350ms" }}>
+            <OverlayChart />
           </div>
 
-          <div className={`mt-8 flex items-center justify-end transition-all delay-700 duration-700 ${done ? "opacity-100" : "opacity-0"}`}>
+          <div className="mt-4 grid grid-cols-3 gap-3">
+            {DOMAINS.map((d, i) => (
+              <div key={d.id} className="rise rounded-xl border border-[#e8e4dc] bg-white px-4 py-3" style={{ animationDelay: `${3400 + i * 150}ms` }}>
+                <div className="flex items-center gap-2">
+                  <span className="h-2.5 w-2.5 rounded-full" style={{ background: d.color }} />
+                  <p className="text-[14px] text-ink">{d.title}</p>
+                </div>
+                <p className="mt-1 text-sm text-muted">
+                  {d.what} · depuis sem. {week(driftIndex(d.metric)!)}
+                </p>
+              </div>
+            ))}
+          </div>
 
+          <div className="rise mt-6 flex justify-end" style={{ animationDelay: "3900ms" }}>
             <button
               onClick={onCall}
-              disabled={!done}
               className="flex items-center gap-3 rounded-full bg-[#4a8a73] px-7 py-4 text-white shadow-[0_16px_32px_-16px_rgba(74,138,115,0.9)] transition hover:-translate-y-0.5"
             >
               <PhoneIcon className="h-5 w-5" />
