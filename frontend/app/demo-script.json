@@ -1,8 +1,8 @@
 [
   {
     "who": "aion",
-    "text": "Bonjour Robert, c'est aiön ! Comment allez-vous aujourd'hui ?",
-    "ms": 3059
+    "text": "Bonjour Robert, c'est Clara ! Comment allez-vous aujourd'hui ?",
+    "ms": 2827
   },
   {
     "who": "user",
@@ -13,12 +13,12 @@
     "pauses_ms": [
       1100
     ],
-    "ms": 3228
+    "ms": 3088
   },
   {
     "who": "aion",
     "text": "Ah, ça me fait plaisir de vous entendre ! Et vos tulipes, elles commencent à sortir ?",
-    "ms": 4130
+    "ms": 4077
   },
   {
     "who": "user",
@@ -35,12 +35,12 @@
       1500,
       2100
     ],
-    "ms": 9318
+    "ms": 9157
   },
   {
     "who": "aion",
     "text": "Oh, ce froid, il ne donne pas envie de sortir… Et samedi, vous êtes allé au marché avec Simone ?",
-    "ms": 5095
+    "ms": 4834
   },
   {
     "who": "user",
@@ -48,12 +48,12 @@
     "pauses_ms": [
       1600
     ],
-    "ms": 4125
+    "ms": 4103
   },
   {
     "who": "aion",
     "text": "D'accord. Et votre petit-fils Hugo, il avait son grand match de rugby. Comment ça s'est passé ?",
-    "ms": 5244
+    "ms": 5105
   },
   {
     "who": "user",
@@ -67,12 +67,12 @@
     "pauses_ms": [
       2300
     ],
-    "ms": 5735
+    "ms": 5649
   },
   {
     "who": "aion",
     "text": "Ce n'est pas grave, vous lui demanderez dimanche. Et Sophie, vous avez eu de ses nouvelles ?",
-    "ms": 4390
+    "ms": 4164
   },
   {
     "who": "user",
@@ -86,12 +86,12 @@
     "pauses_ms": [
       1700
     ],
-    "ms": 3728
+    "ms": 3666
   },
   {
     "who": "aion",
     "text": "Je comprends. Et vous n'avez pas fait de chute, pas eu de vertige ces jours-ci ?",
-    "ms": 3632
+    "ms": 3686
   },
   {
     "who": "user",
@@ -99,11 +99,11 @@
     "reveals": [
       "falls"
     ],
-    "ms": 1410
+    "ms": 1306
   },
   {
     "who": "aion",
     "text": "Tant mieux. Je vous rappelle vendredi, Robert. Prenez bien soin de vous.",
-    "ms": 3717
+    "ms": 3686
   }
 ]
