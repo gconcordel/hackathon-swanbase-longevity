@@ -1,0 +1,690 @@
+[
+  {
+    "file": "P-HERO/2018-01-01.pdf",
+    "patient_id": "P-HERO",
+    "date": "2018-01-01",
+    "birth_date": "1966-01-01",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.68,
+      "alt": 14.0,
+      "ast": 20.0,
+      "platelets": 244.0,
+      "glucose_mg_dl": 89.0,
+      "tg_mg_dl": 145.0,
+      "hdl_mg_dl": 61.0
+    }
+  },
+  {
+    "file": "P-HERO/2019-01-01.pdf",
+    "patient_id": "P-HERO",
+    "date": "2019-01-01",
+    "birth_date": "1966-01-01",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.73,
+      "alt": 14.0,
+      "ast": 20.1,
+      "platelets": 260.2,
+      "glucose_mg_dl": 90.3,
+      "tg_mg_dl": 161.9,
+      "hdl_mg_dl": 56.3
+    }
+  },
+  {
+    "file": "P-HERO/2020-01-01.pdf",
+    "patient_id": "P-HERO",
+    "date": "2020-01-01",
+    "birth_date": "1966-01-01",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.72,
+      "alt": 12.1,
+      "ast": 19.8,
+      "platelets": 267.8,
+      "glucose_mg_dl": 91.6,
+      "tg_mg_dl": 151.1,
+      "hdl_mg_dl": 57.2
+    }
+  },
+  {
+    "file": "P-HERO/2021-01-01.pdf",
+    "patient_id": "P-HERO",
+    "date": "2021-01-01",
+    "birth_date": "1966-01-01",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.78,
+      "alt": 15.5,
+      "ast": 20.8,
+      "platelets": 257.0,
+      "glucose_mg_dl": 92.9,
+      "tg_mg_dl": 140.9,
+      "hdl_mg_dl": 63.8
+    }
+  },
+  {
+    "file": "P-HERO/2022-01-01.pdf",
+    "patient_id": "P-HERO",
+    "date": "2022-01-01",
+    "birth_date": "1966-01-01",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.8,
+      "alt": 13.8,
+      "ast": 17.7,
+      "platelets": 258.0,
+      "glucose_mg_dl": 94.1,
+      "tg_mg_dl": 136.2,
+      "hdl_mg_dl": 65.3
+    }
+  },
+  {
+    "file": "P-HERO/2023-01-01.pdf",
+    "patient_id": "P-HERO",
+    "date": "2023-01-01",
+    "birth_date": "1966-01-01",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.86,
+      "alt": 14.3,
+      "ast": 21.4,
+      "platelets": 253.8,
+      "glucose_mg_dl": 95.4,
+      "tg_mg_dl": 142.3,
+      "hdl_mg_dl": 68.3
+    }
+  },
+  {
+    "file": "P-HERO/2024-01-01.pdf",
+    "patient_id": "P-HERO",
+    "date": "2024-01-01",
+    "birth_date": "1966-01-01",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.86,
+      "alt": 14.8,
+      "ast": 19.9,
+      "platelets": 250.7,
+      "glucose_mg_dl": 96.7,
+      "tg_mg_dl": 140.5,
+      "hdl_mg_dl": 63.2
+    }
+  },
+  {
+    "file": "P-HERO/2025-01-01.pdf",
+    "patient_id": "P-HERO",
+    "date": "2025-01-01",
+    "birth_date": "1966-01-01",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.97,
+      "alt": 13.3,
+      "ast": 22.0,
+      "platelets": 254.4,
+      "glucose_mg_dl": 98.0,
+      "tg_mg_dl": 161.0,
+      "hdl_mg_dl": 58.0
+    }
+  },
+  {
+    "file": "P-005/2017-01-01.pdf",
+    "patient_id": "P-005",
+    "date": "2017-01-01",
+    "birth_date": "1954-01-01",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.7,
+      "alt": 13.0,
+      "ast": 14.0,
+      "platelets": 258.0,
+      "glucose_mg_dl": 92.0,
+      "tg_mg_dl": 64.0,
+      "hdl_mg_dl": 87.0
+    }
+  },
+  {
+    "file": "P-005/2018-01-01.pdf",
+    "patient_id": "P-005",
+    "date": "2018-01-01",
+    "birth_date": "1954-01-01",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.75,
+      "alt": 14.1,
+      "ast": 14.4,
+      "platelets": 253.6,
+      "glucose_mg_dl": 94.1,
+      "tg_mg_dl": 62.0,
+      "hdl_mg_dl": 91.9
+    }
+  },
+  {
+    "file": "P-005/2019-03-01.pdf",
+    "patient_id": "P-005",
+    "date": "2019-03-01",
+    "birth_date": "1954-01-01",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.74,
+      "alt": 10.9,
+      "ast": 12.3,
+      "platelets": 279.1,
+      "glucose_mg_dl": 96.1,
+      "tg_mg_dl": 59.4,
+      "hdl_mg_dl": 79.2
+    }
+  },
+  {
+    "file": "P-005/2020-03-01.pdf",
+    "patient_id": "P-005",
+    "date": "2020-03-01",
+    "birth_date": "1954-01-01",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.76,
+      "alt": 15.5,
+      "ast": 14.5,
+      "platelets": 249.3,
+      "glucose_mg_dl": 94.1,
+      "tg_mg_dl": 54.0,
+      "hdl_mg_dl": 85.4
+    }
+  },
+  {
+    "file": "P-005/2021-01-01.pdf",
+    "patient_id": "P-005",
+    "date": "2021-01-01",
+    "birth_date": "1954-01-01",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.81,
+      "alt": 13.8,
+      "ast": 14.4,
+      "platelets": 268.3,
+      "glucose_mg_dl": 88.8,
+      "tg_mg_dl": 69.7,
+      "hdl_mg_dl": 95.5
+    }
+  },
+  {
+    "file": "P-005/2022-03-01.pdf",
+    "patient_id": "P-005",
+    "date": "2022-03-01",
+    "birth_date": "1954-01-01",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.81,
+      "alt": 14.4,
+      "ast": 13.8,
+      "platelets": 279.7,
+      "glucose_mg_dl": 90.0,
+      "tg_mg_dl": 73.3,
+      "hdl_mg_dl": 87.7
+    }
+  },
+  {
+    "file": "P-005/2023-01-01.pdf",
+    "patient_id": "P-005",
+    "date": "2023-01-01",
+    "birth_date": "1954-01-01",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.97,
+      "alt": 12.6,
+      "ast": 12.9,
+      "platelets": 251.1,
+      "glucose_mg_dl": 94.1,
+      "tg_mg_dl": 54.0,
+      "hdl_mg_dl": 90.3
+    }
+  },
+  {
+    "file": "P-005/2023-12-01.pdf",
+    "patient_id": "P-005",
+    "date": "2023-12-01",
+    "birth_date": "1954-01-01",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 1.0,
+      "alt": 10.5,
+      "ast": 13.1,
+      "platelets": 231.9,
+      "glucose_mg_dl": 88.2,
+      "tg_mg_dl": 65.6,
+      "hdl_mg_dl": 86.1
+    }
+  },
+  {
+    "file": "P-005/2024-12-01.pdf",
+    "patient_id": "P-005",
+    "date": "2024-12-01",
+    "birth_date": "1954-01-01",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.98,
+      "alt": 13.2,
+      "ast": 12.9,
+      "platelets": 268.9,
+      "glucose_mg_dl": 95.0,
+      "tg_mg_dl": 66.5,
+      "hdl_mg_dl": 89.9
+    }
+  },
+  {
+    "file": "P-011/2017-01-01.pdf",
+    "patient_id": "P-011",
+    "date": "2017-01-01",
+    "birth_date": "1964-01-02",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.67,
+      "alt": 17.0,
+      "ast": 20.0,
+      "platelets": 308.0,
+      "glucose_mg_dl": 93.0,
+      "tg_mg_dl": 91.0,
+      "hdl_mg_dl": 83.0
+    }
+  },
+  {
+    "file": "P-011/2018-04-01.pdf",
+    "patient_id": "P-011",
+    "date": "2018-04-01",
+    "birth_date": "1964-01-02",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.62,
+      "alt": 23.3,
+      "ast": 23.3,
+      "platelets": 274.6,
+      "glucose_mg_dl": 91.8,
+      "tg_mg_dl": 95.3,
+      "hdl_mg_dl": 87.6
+    }
+  },
+  {
+    "file": "P-011/2019-05-01.pdf",
+    "patient_id": "P-011",
+    "date": "2019-05-01",
+    "birth_date": "1964-01-02",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.64,
+      "alt": 29.0,
+      "ast": 26.7,
+      "platelets": 302.1,
+      "glucose_mg_dl": 88.4,
+      "tg_mg_dl": 101.6,
+      "hdl_mg_dl": 88.5
+    }
+  },
+  {
+    "file": "P-011/2020-04-01.pdf",
+    "patient_id": "P-011",
+    "date": "2020-04-01",
+    "birth_date": "1964-01-02",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.59,
+      "alt": 35.3,
+      "ast": 29.8,
+      "platelets": 258.6,
+      "glucose_mg_dl": 94.1,
+      "tg_mg_dl": 131.2,
+      "hdl_mg_dl": 84.9
+    }
+  },
+  {
+    "file": "P-011/2021-04-01.pdf",
+    "patient_id": "P-011",
+    "date": "2021-04-01",
+    "birth_date": "1964-01-02",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.58,
+      "alt": 40.3,
+      "ast": 30.7,
+      "platelets": 269.6,
+      "glucose_mg_dl": 97.0,
+      "tg_mg_dl": 151.3,
+      "hdl_mg_dl": 91.9
+    }
+  },
+  {
+    "file": "P-011/2022-01-01.pdf",
+    "patient_id": "P-011",
+    "date": "2022-01-01",
+    "birth_date": "1964-01-02",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.62,
+      "alt": 44.5,
+      "ast": 35.5,
+      "platelets": 274.2,
+      "glucose_mg_dl": 93.6,
+      "tg_mg_dl": 150.5,
+      "hdl_mg_dl": 82.7
+    }
+  },
+  {
+    "file": "P-011/2023-04-01.pdf",
+    "patient_id": "P-011",
+    "date": "2023-04-01",
+    "birth_date": "1964-01-02",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.6,
+      "alt": 52.3,
+      "ast": 36.8,
+      "platelets": 268.7,
+      "glucose_mg_dl": 96.1,
+      "tg_mg_dl": 145.4,
+      "hdl_mg_dl": 86.8
+    }
+  },
+  {
+    "file": "P-011/2024-03-01.pdf",
+    "patient_id": "P-011",
+    "date": "2024-03-01",
+    "birth_date": "1964-01-02",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.57,
+      "alt": 60.9,
+      "ast": 37.7,
+      "platelets": 231.3,
+      "glucose_mg_dl": 88.1,
+      "tg_mg_dl": 143.6,
+      "hdl_mg_dl": 83.3
+    }
+  },
+  {
+    "file": "P-011/2024-12-01.pdf",
+    "patient_id": "P-011",
+    "date": "2024-12-01",
+    "birth_date": "1964-01-02",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.59,
+      "alt": 61.5,
+      "ast": 42.4,
+      "platelets": 256.2,
+      "glucose_mg_dl": 94.9,
+      "tg_mg_dl": 177.4,
+      "hdl_mg_dl": 72.5
+    }
+  },
+  {
+    "file": "P-001/2017-01-01.pdf",
+    "patient_id": "P-001",
+    "date": "2017-01-01",
+    "birth_date": "1953-01-01",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.64,
+      "alt": 13.0,
+      "ast": 19.0,
+      "platelets": 216.0,
+      "glucose_mg_dl": 95.0,
+      "tg_mg_dl": 89.0,
+      "hdl_mg_dl": 90.0
+    }
+  },
+  {
+    "file": "P-001/2018-03-01.pdf",
+    "patient_id": "P-001",
+    "date": "2018-03-01",
+    "birth_date": "1953-01-01",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.67,
+      "alt": 14.4,
+      "ast": 18.8,
+      "platelets": 207.0,
+      "glucose_mg_dl": 97.1,
+      "tg_mg_dl": 103.2,
+      "hdl_mg_dl": 90.1
+    }
+  },
+  {
+    "file": "P-001/2018-12-01.pdf",
+    "patient_id": "P-001",
+    "date": "2018-12-01",
+    "birth_date": "1953-01-01",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.66,
+      "alt": 13.2,
+      "ast": 22.8,
+      "platelets": 240.3,
+      "glucose_mg_dl": 96.1,
+      "tg_mg_dl": 105.2,
+      "hdl_mg_dl": 80.8
+    }
+  },
+  {
+    "file": "P-001/2020-02-01.pdf",
+    "patient_id": "P-001",
+    "date": "2020-02-01",
+    "birth_date": "1953-01-01",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.67,
+      "alt": 14.3,
+      "ast": 17.9,
+      "platelets": 207.5,
+      "glucose_mg_dl": 92.5,
+      "tg_mg_dl": 118.2,
+      "hdl_mg_dl": 82.1
+    }
+  },
+  {
+    "file": "P-001/2020-11-01.pdf",
+    "patient_id": "P-001",
+    "date": "2020-11-01",
+    "birth_date": "1953-01-01",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.63,
+      "alt": 12.9,
+      "ast": 16.3,
+      "platelets": 197.0,
+      "glucose_mg_dl": 117.0,
+      "tg_mg_dl": 111.3,
+      "hdl_mg_dl": 81.4
+    }
+  },
+  {
+    "file": "P-001/2022-01-01.pdf",
+    "patient_id": "P-001",
+    "date": "2022-01-01",
+    "birth_date": "1953-01-01",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.79,
+      "alt": 11.8,
+      "ast": 18.4,
+      "platelets": 220.4,
+      "glucose_mg_dl": 118.4,
+      "tg_mg_dl": 125.8,
+      "hdl_mg_dl": 85.0
+    }
+  },
+  {
+    "file": "P-001/2023-03-01.pdf",
+    "patient_id": "P-001",
+    "date": "2023-03-01",
+    "birth_date": "1953-01-01",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.7,
+      "alt": 12.6,
+      "ast": 18.8,
+      "platelets": 198.2,
+      "glucose_mg_dl": 110.9,
+      "tg_mg_dl": 147.2,
+      "hdl_mg_dl": 86.5
+    }
+  },
+  {
+    "file": "P-001/2023-12-01.pdf",
+    "patient_id": "P-001",
+    "date": "2023-12-01",
+    "birth_date": "1953-01-01",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.71,
+      "alt": 14.1,
+      "ast": 19.2,
+      "platelets": 220.6,
+      "glucose_mg_dl": 114.6,
+      "tg_mg_dl": 158.9,
+      "hdl_mg_dl": 81.1
+    }
+  },
+  {
+    "file": "P-001/2024-12-01.pdf",
+    "patient_id": "P-001",
+    "date": "2024-12-01",
+    "birth_date": "1953-01-01",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.7,
+      "alt": 15.2,
+      "ast": 21.4,
+      "platelets": 221.0,
+      "glucose_mg_dl": 112.7,
+      "tg_mg_dl": 150.2,
+      "hdl_mg_dl": 90.0
+    }
+  },
+  {
+    "file": "P-002/2017-01-01.pdf",
+    "patient_id": "P-002",
+    "date": "2017-01-01",
+    "birth_date": "1971-01-01",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.68,
+      "alt": 11.0,
+      "ast": 13.0,
+      "platelets": 189.0,
+      "glucose_mg_dl": 83.0,
+      "tg_mg_dl": 80.0,
+      "hdl_mg_dl": 71.0
+    }
+  },
+  {
+    "file": "P-002/2018-02-01.pdf",
+    "patient_id": "P-002",
+    "date": "2018-02-01",
+    "birth_date": "1971-01-01",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.67,
+      "alt": 11.2,
+      "ast": 13.3,
+      "platelets": 184.8,
+      "glucose_mg_dl": 75.7,
+      "tg_mg_dl": 82.6,
+      "hdl_mg_dl": 78.4
+    }
+  },
+  {
+    "file": "P-002/2019-04-01.pdf",
+    "patient_id": "P-002",
+    "date": "2019-04-01",
+    "birth_date": "1971-01-01",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.71,
+      "alt": 10.7,
+      "ast": 12.9,
+      "platelets": 177.1,
+      "glucose_mg_dl": 81.6,
+      "tg_mg_dl": 90.4,
+      "hdl_mg_dl": 73.5
+    }
+  },
+  {
+    "file": "P-002/2020-06-01.pdf",
+    "patient_id": "P-002",
+    "date": "2020-06-01",
+    "birth_date": "1971-01-01",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.72,
+      "alt": 11.4,
+      "ast": 14.8,
+      "platelets": 194.0,
+      "glucose_mg_dl": 86.4,
+      "tg_mg_dl": 77.6,
+      "hdl_mg_dl": 71.3
+    }
+  },
+  {
+    "file": "P-002/2021-03-01.pdf",
+    "patient_id": "P-002",
+    "date": "2021-03-01",
+    "birth_date": "1971-01-01",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.71,
+      "alt": 10.0,
+      "ast": 13.8,
+      "platelets": 186.8,
+      "glucose_mg_dl": 87.9,
+      "tg_mg_dl": 86.0,
+      "hdl_mg_dl": 78.8
+    }
+  },
+  {
+    "file": "P-002/2022-05-01.pdf",
+    "patient_id": "P-002",
+    "date": "2022-05-01",
+    "birth_date": "1971-01-01",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.6,
+      "alt": 10.9,
+      "ast": 11.8,
+      "platelets": 183.1,
+      "glucose_mg_dl": 89.3,
+      "tg_mg_dl": 85.1,
+      "hdl_mg_dl": 68.0
+    }
+  },
+  {
+    "file": "P-002/2023-05-01.pdf",
+    "patient_id": "P-002",
+    "date": "2023-05-01",
+    "birth_date": "1971-01-01",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.79,
+      "alt": 9.9,
+      "ast": 12.3,
+      "platelets": 192.5,
+      "glucose_mg_dl": 87.8,
+      "tg_mg_dl": 84.9,
+      "hdl_mg_dl": 61.2
+    }
+  },
+  {
+    "file": "P-002/2024-04-01.pdf",
+    "patient_id": "P-002",
+    "date": "2024-04-01",
+    "birth_date": "1971-01-01",
+    "sex": "F",
+    "values": {
+      "creatinine_mg_dl": 0.79,
+      "alt": 11.4,
+      "ast": 14.7,
+      "platelets": 165.6,
+      "glucose_mg_dl": 80.5,
+      "tg_mg_dl": 84.7,
+      "hdl_mg_dl": 64.3
+    }
+  }
+]

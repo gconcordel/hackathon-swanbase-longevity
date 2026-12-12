@@ -15,4 +15,5 @@ dependencies = [
   "pypdf",
   "httpx",
   "websockets",
+  "python-multipart>=0.0.34",
 ]

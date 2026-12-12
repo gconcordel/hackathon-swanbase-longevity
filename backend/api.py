@@ -3,12 +3,14 @@ import re
 import time
 
 import pandas as pd
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend import config
 from backend.agent.sentinel import run_turn
 from backend.agent.tools import PatientSession, get_overview
+from backend.ingest.extract import extract_many
+from backend.signals.clinical import egfr_ckd_epi_2021, fib4, tyg
 from backend.voice.pipeline import SpeechStream, transcribe
 
 app = FastAPI(title="Sentinel")
@@ -36,6 +38,28 @@ def session_for(patient_id: str) -> PatientSession:
 def patient(patient_id: str):
     session = session_for(patient_id)
     return {"overview": get_overview(session), "markers": session.analysis["markers"], "context": session.context}
+
+
+@app.post("/upload")
+async def upload(files: list[UploadFile]):
+    started = time.perf_counter()
+    extracted = await extract_many([await f.read() for f in files])
+    first = next(e for e in extracted if e["birth_date"] and e["sex"])
+    birth, sex = pd.Timestamp(first["birth_date"]), first["sex"]
+    rows = []
+    for e in extracted:
+        v = e["values"]
+        age = (pd.Timestamp(e["date"]) - birth).days / 365.25
+        rows.append({
+            "date": pd.Timestamp(e["date"]), "age": age, **v,
+            "egfr": egfr_ckd_epi_2021(v["creatinine"], age, sex == "F"),
+            "fib4": fib4(age, v["ast"], v["alt"], v["platelets"]),
+            "tyg": tyg(v["tg"], v["glucose"]),
+        })
+    labs = pd.DataFrame(rows).sort_values("date").reset_index(drop=True)
+    patient_id = f"UPLOAD-{int(time.time())}"
+    SESSIONS[patient_id] = PatientSession(patient_id=patient_id, sex=sex, labs=labs)
+    return {"patient_id": patient_id, "nb_bilans": len(labs), "extraction_s": round(time.perf_counter() - started, 1)}
 
 
 @app.post("/patients/{patient_id}/reset")
