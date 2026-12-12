@@ -159,11 +159,11 @@ async def call(ws: WebSocket):
         await ws.send_json({"type": "turn_end"})
         return said.strip()
 
-    async def analyse(turn: int, answer: str, pauses: list[float]):
+    async def analyse(answer: str, pauses: list[float]):
         question = state.history[-1]["content"] if state.history else call_agent.OPENING
         obs = await call_agent.extract(question, answer)
-        tags = call_agent.absorb(state, turn, answer, pauses, obs)
-        await ws.send_json({"type": "analysis", "turn": turn, "tags": tags, "metrics": call_agent.metrics(state)})
+        tags = call_agent.absorb(state, answer, pauses, obs)
+        await ws.send_json({"type": "analysis", "tags": tags, "metrics": call_agent.metrics(state)})
 
     try:
         while True:
@@ -171,19 +171,17 @@ async def call(ws: WebSocket):
             if message.get("bytes"):
                 answer = await transcribe(message["bytes"])
                 await ws.send_json({"type": "transcript", "text": answer})
-                turn = state.turn
                 if not answer.strip():
-                    await speak("Pardon, je ne vous ai pas bien entendu. " + call_agent.REPEAT[turn])
+                    await speak(call_agent.REPEAT)
                     continue
-                intent = call_agent.TOPICS[turn] if turn < len(call_agent.TOPICS) else call_agent.CLOSING_INTENT
                 reply, _ = await asyncio.gather(
-                    speak(stream=call_agent.turn_text(state, answer, intent)),
-                    analyse(turn, answer, pending_pauses),
+                    speak(stream=call_agent.turn_text(state, answer)),
+                    analyse(answer, pending_pauses),
                 )
                 state.history += [{"role": "user", "content": answer}, {"role": "assistant", "content": reply}]
                 state.turn += 1
                 pending_pauses = []
-                if state.done:
+                if state.closing:
                     await ws.send_json({"type": "call_end", "summary": call_agent.summary(state)})
             elif message.get("text"):
                 data = json.loads(message["text"])
