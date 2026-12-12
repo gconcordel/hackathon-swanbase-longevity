@@ -3,6 +3,7 @@ import base64
 import json
 from collections.abc import Awaitable, Callable
 
+import numpy as np
 import websockets
 from mistralai.client import Mistral
 
@@ -73,3 +74,55 @@ class SpeechStream:
     async def __aexit__(self, *exc):
         await self.ws.send(json.dumps({"type": "input_text.end"}))
         await self.receiver
+
+
+GRADIUM_URL = "wss://api.gradium.ai/api/speech/tts"
+
+
+class GradiumSpeech:
+    """Same interface as SpeechStream, so the frontend keeps receiving float32 mono 24 kHz PCM."""
+
+    def __init__(self, on_audio: Callable[[bytes], Awaitable[None]], voice: str = config.GRADIUM_VOICE):
+        self.on_audio = on_audio
+        self.voice = voice
+        self.ws = None
+        self.receiver = None
+
+    async def __aenter__(self):
+        self.ws = await websockets.connect(GRADIUM_URL, additional_headers={"x-api-key": config.GRADIUM_API_KEY})
+        await self.ws.send(json.dumps({"type": "setup", "voice_id": self.voice, "model_name": "default", "output_format": "pcm_24000"}))
+        ready = json.loads(await self.ws.recv())
+        if ready["type"] == "error":
+            raise RuntimeError(ready["message"])
+        self.receiver = asyncio.create_task(self._receive())
+        return self
+
+    async def _receive(self):
+        async for raw in self.ws:
+            message = json.loads(raw)
+            if message["type"] == "audio":
+                pcm16 = np.frombuffer(base64.b64decode(message["audio"]), dtype=np.int16)
+                await self.on_audio((pcm16.astype(np.float32) / 32768).tobytes())
+            elif message["type"] == "error":
+                raise RuntimeError(message["message"])
+            elif message["type"] == "end_of_stream":
+                break
+
+    async def say(self, text: str):
+        text = text.replace("aiön", "aïone").replace("Aiön", "Aïone").strip()
+        if text:
+            await self.ws.send(json.dumps({"type": "text", "text": text}))
+
+    async def flush(self):
+        await self.ws.send(json.dumps({"type": "text", "text": "<flush>"}))
+
+    async def __aexit__(self, *exc):
+        await self.ws.send(json.dumps({"type": "end_of_stream"}))
+        await self.receiver
+        await self.ws.close()
+
+
+def speech(on_audio: Callable[[bytes], Awaitable[None]], mistral_voice: str = config.MISTRAL_TTS_VOICE):
+    if config.GRADIUM_API_KEY:
+        return GradiumSpeech(on_audio)
+    return SpeechStream(on_audio, voice=mistral_voice)

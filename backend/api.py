@@ -13,7 +13,7 @@ from backend.agent.tools import PatientSession, get_overview
 from backend.call import agent as call_agent
 from backend.ingest.extract import extract_many
 from backend.signals.clinical import egfr_ckd_epi_2021, fib4, tyg
-from backend.voice.pipeline import SpeechStream, transcribe
+from backend.voice.pipeline import speech as open_speech, transcribe
 
 app = FastAPI(title="aiön")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
@@ -93,7 +93,7 @@ async def voice(ws: WebSocket, patient_id: str):
             await send_audio(chunk)
 
         buffer = ""
-        async with SpeechStream(timed_audio) as speech:
+        async with open_speech(timed_audio) as speech:
             await ws.send_json({"type": "audio_format", "session": speech.session_info.get("session", {})})
             async for event in run_turn(session, history, user_text):
                 if event["type"] == "text":
@@ -142,7 +142,7 @@ async def call(ws: WebSocket):
 
     async def speak(text: str | None = None, stream=None) -> str:
         said = ""
-        async with SpeechStream(ws.send_bytes, voice=CALL_VOICE) as speech:
+        async with open_speech(ws.send_bytes, CALL_VOICE) as speech:
             pieces = stream if stream is not None else _once(text)
             buffer = ""
             async for piece in pieces:
