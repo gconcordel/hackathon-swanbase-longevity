@@ -91,10 +91,6 @@ function driftIndex(m: Metric): number | null {
   return null;
 }
 const week = (i: number) => Math.floor(i / 2) + 1;
-const MILESTONES = SIGNALS.flatMap((s) => s.metrics)
-  .map((m) => ({ id: m.id, idx: driftIndex(m) }))
-  .filter((m): m is { id: string; idx: number } => m.idx !== null)
-  .sort((a, b) => a.idx - b.idx);
 
 const fmt = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 const fmtSec = (ms: number) => `${(ms / 1000).toFixed(1).replace(".", ",")} s`;
@@ -262,32 +258,6 @@ function PhoneIcon({ className }: { className?: string }) {
   );
 }
 
-const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
-function deviation(m: Metric) {
-  const base = m.history.slice(0, 12);
-  const mu = mean(base);
-  const sd = Math.max(Math.sqrt(mean(base.map((v) => (v - mu) ** 2))), Math.abs(mu) * 0.04, 0.05);
-  const recent = mean(m.history.slice(-3));
-  return { z: (recent - mu) / sd, pct: mu ? ((recent - mu) / Math.abs(mu)) * 100 : 0 };
-}
-const fmtZ = (z: number) => `${z > 0 ? "+" : "−"}${Math.abs(z).toFixed(1).replace(".", ",")} σ`;
-
-function useCountUp(target: number, delay = 0, ms = 1300) {
-  const [value, setValue] = useState(0);
-  useEffect(() => {
-    let frame = 0;
-    const start = performance.now() + delay;
-    const tick = (t: number) => {
-      const k = Math.min(1, Math.max(0, (t - start) / ms));
-      setValue(target * (1 - Math.pow(1 - k, 3)));
-      if (k < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [target, delay, ms]);
-  return value;
-}
-
 function Home({ onLive, onDemo }: { onLive: () => void; onDemo: () => void }) {
   return (
     <main className="relative z-10 flex h-screen flex-col items-center justify-center bg-[#f7f6f2]">
@@ -315,150 +285,160 @@ function Home({ onLive, onDemo }: { onLive: () => void; onDemo: () => void }) {
   );
 }
 
-function BigChart({ metric, upto, delay }: { metric: Metric; upto: number; delay: number }) {
-  const W = 340;
-  const H = 92;
+const PROFILE = {
+  circle: [
+    { who: "Sophie", role: "sa fille", note: "passe le dimanche" },
+    { who: "Hugo", role: "son petit-fils, 14 ans", note: "joue au rugby" },
+    { who: "Simone", role: "sa voisine", note: "le marché du samedi" },
+  ],
+  habits: ["Le jardin : il vient de planter des tulipes", "Le marché, chaque samedi matin", "Le café au bar du coin"],
+};
+
+const FINDINGS = [
+  { id: "cognition", title: "Mémoire & langage", note: "Il cherche ses mots plus longtemps et oublie ce qu'il a raconté.", since: 7, tone: "signal" as Status },
+  { id: "mood", title: "Humeur & lien social", note: "Il parle de moins de proches qu'avant.", since: 9, tone: "watch" as Status },
+  { id: "frailty", title: "Mobilité & fragilité", note: "Il sort moins. Aucune chute.", since: 9, tone: "watch" as Status },
+];
+
+function PauseChart({ upto }: { upto: number }) {
+  const metric = SIGNALS[0].metrics[0];
+  const W = 640;
+  const H = 165;
   const all = metric.history;
-  const lo = Math.min(...all);
-  const hi = Math.max(...all);
-  const span = hi - lo || 1;
-  const x = (i: number) => 8 + (i / (HISTORY - 1)) * (W - 16);
-  const y = (v: number) => H - 16 - ((v - lo) / span) * (H - 40);
-  const shown = all.slice(0, upto);
+  const lo = Math.min(...all) - 0.1;
+  const hi = Math.max(...all) + 0.1;
+  const x = (i: number) => 24 + (i / (HISTORY - 1)) * (W - 48);
+  const y = (v: number) => H - 30 - ((v - lo) / (hi - lo)) * (H - 60);
   const base = all.slice(0, 12);
-  const drift = driftIndex(metric);
-  const flagged = drift !== null && upto > drift;
-  const color = flagged ? (metric.status === "signal" ? "#d9623b" : "#d39a2e") : "#4a8a73";
+  const shown = all.slice(0, upto);
+  const drift = driftIndex(metric)!;
+  const past = upto > drift;
   const line = shown.map((v, i) => `${x(i)},${y(v)}`).join(" ");
-  const { z } = deviation(metric);
-  const done = upto >= HISTORY;
   return (
-    <div className="rise rounded-2xl border border-[#e8e4dc] bg-white px-5 py-4 shadow-[0_10px_30px_-22px_rgba(40,60,50,0.3)]" style={{ animationDelay: `${delay}ms` }}>
-      <div className="flex items-baseline justify-between">
-        <p className="text-[14px] font-medium text-ink">{metric.label}</p>
-        {done && drift !== null ? (
-          <span className="word-in text-sm font-semibold tabular-nums" style={{ color }}>
-            {fmtZ(z)}
-          </span>
-        ) : (
-          <span className="text-xs text-muted">réf. {metric.ref}</span>
-        )}
-      </div>
-      <svg width="100%" viewBox={`0 0 ${W} ${H}`} className="mt-2 overflow-visible">
-        <defs>
-          <linearGradient id={`g-${metric.id}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={color} stopOpacity={0.18} />
-            <stop offset="100%" stopColor={color} stopOpacity={0} />
-          </linearGradient>
-        </defs>
-        <rect x={8} y={y(Math.max(...base)) - 3} width={W - 16} height={Math.max(6, y(Math.min(...base)) - y(Math.max(...base)) + 6)} rx={4} fill="#5f9c86" opacity={0.1} />
-        {[0, 7, 15, 22].map((i) => (
-          <text key={i} x={x(i)} y={H - 1} textAnchor="middle" fontSize={10} fill="#a59c90">
-            S{week(i)}
+    <svg width="100%" viewBox={`0 0 ${W} ${H}`} className="overflow-visible">
+      <rect x={24} y={y(Math.max(...base))} width={W - 48} height={y(Math.min(...base)) - y(Math.max(...base))} rx={6} fill="#5f9c86" opacity={0.1} />
+      <text x={W - 24} y={y(Math.min(...base)) + 16} textAnchor="end" fontSize={12} fill="#5f9c86">
+        sa zone habituelle
+      </text>
+      {[0, 7, 15, 22].map((i) => (
+        <text key={i} x={x(i)} y={H - 6} textAnchor="middle" fontSize={11} fill="#a59c90">
+          sem. {week(i)}
+        </text>
+      ))}
+      {shown.length > 1 && (
+        <polyline points={line} fill="none" stroke={past ? "#d9623b" : "#4a8a73"} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" style={{ transition: "stroke 600ms" }} />
+      )}
+      {shown.length > 0 && <circle cx={x(shown.length - 1)} cy={y(shown.at(-1)!)} r={5} fill={past ? "#d9623b" : "#4a8a73"} stroke="white" strokeWidth={2} />}
+      {past && (
+        <g className="word-in">
+          <line x1={x(drift)} x2={x(drift)} y1={14} y2={H - 30} stroke="#d9623b" strokeDasharray="3 4" />
+          <text x={x(drift) - 8} y={22} textAnchor="end" fontSize={12} fontWeight={600} fill="#b14a27">
+            sort de sa zone · sem. {week(drift)}
           </text>
-        ))}
-        {shown.length > 1 && (
-          <>
-            <polygon points={`${x(0)},${H - 16} ${line} ${x(shown.length - 1)},${H - 16}`} fill={`url(#g-${metric.id})`} />
-            <polyline points={line} fill="none" stroke={color} strokeWidth={2.2} strokeLinejoin="round" strokeLinecap="round" style={{ transition: "stroke 400ms" }} />
-            <circle cx={x(shown.length - 1)} cy={y(shown.at(-1)!)} r={4} fill={color} stroke="white" strokeWidth={2} />
-          </>
-        )}
-        {flagged && (
-          <g className="word-in">
-            <line x1={x(drift)} x2={x(drift)} y1={12} y2={H - 16} stroke="#d9623b" strokeDasharray="3 4" />
-            <text x={x(drift)} y={8} textAnchor="middle" fontSize={10} fontWeight={600} fill="#b14a27">
-              dérive · sem. {week(drift)}
-            </text>
-          </g>
-        )}
-      </svg>
-    </div>
+        </g>
+      )}
+    </svg>
   );
 }
 
 function Report({ name, onCall, onBack }: { name: string; onCall: () => void; onBack: () => void }) {
   const [upto, setUpto] = useState(1);
   useEffect(() => {
+    let tick: ReturnType<typeof setInterval> | undefined;
     const start = setTimeout(() => {
-      const t = setInterval(() => setUpto((u) => (u >= HISTORY ? u : u + 1)), 230);
-      cleanup = () => clearInterval(t);
-    }, 900);
-    let cleanup = () => {};
+      tick = setInterval(() => setUpto((u) => Math.min(HISTORY, u + 1)), 150);
+    }, 1100);
     return () => {
       clearTimeout(start);
-      cleanup();
+      clearInterval(tick);
     };
   }, []);
-  const metrics = SIGNALS.flatMap((s) => s.metrics).filter((m) => m.id !== "falls");
-  const pausePct = deviation(metrics[0]).pct;
-  const calls = useCountUp(23, 200);
-  const minutes = useCountUp(276, 350);
-  const firstWeek = week(MILESTONES[0].idx);
   const done = upto >= HISTORY;
-  const pct = useCountUp(done ? pausePct : 0, 0);
 
   return (
-    <main className="relative z-10 min-h-screen bg-[#f7f6f2] pb-12">
+    <main className="relative z-10 min-h-screen bg-[#f7f6f2]">
       <header className="flex items-center justify-between border-b border-[#ebe7df] px-10 py-5">
-        <div className="flex items-baseline gap-6">
-          <button onClick={onBack}>
-            <Wordmark />
-          </button>
-          <span className="text-sm text-muted">
-            Rapport de suivi · <span className="text-ink">{name} Martin</span>, 78 ans
-          </span>
-        </div>
-        <span className="text-sm text-muted">19 sept. – 12 déc. · 2 appels par semaine</span>
+        <button onClick={onBack}>
+          <Wordmark />
+        </button>
+        <span className="text-sm text-muted">Mardi 12 décembre</span>
       </header>
 
-      <div className="mx-auto max-w-[1280px] px-10 pt-7">
-        <div className="rise flex items-end justify-between">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted">Les 12 dernières semaines</p>
-            <h1 className="mt-1 font-serif text-[2.6rem] font-light">Ce que la voix de {name} raconte.</h1>
-          </div>
-          <div className="text-right">
-            <p className="text-xs text-muted">Semaine</p>
-            <p className="font-serif text-5xl font-light tabular-nums">{week(upto - 1)}<span className="text-2xl text-muted">/12</span></p>
-          </div>
-        </div>
+      <div className="mx-auto grid max-w-[1200px] grid-cols-[340px_1fr] gap-14 px-10 pt-8">
+        <aside className="rise">
+          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#e4eee9] font-serif text-2xl text-[#4a8a73]">RM</div>
+          <h1 className="mt-5 font-serif text-4xl font-light">{name} Martin</h1>
+          <p className="mt-1 text-muted">78 ans · veuf, vit seul à Lyon</p>
 
-        <div className="mt-6 grid grid-cols-4 gap-4">
-          {[
-            { value: `${Math.round(calls)}`, label: "appels analysés", sub: "deux fois par semaine" },
-            { value: `${Math.floor(minutes / 60)} h ${String(Math.round(minutes % 60)).padStart(2, "0")}`, label: "de conversation", sub: "aucun questionnaire" },
-            { value: done ? `+${Math.round(pct)} %` : "…", label: "durée des pauses", sub: "vs sa référence personnelle", accent: true },
-            { value: done ? `Sem. ${firstWeek}` : "…", label: "première dérive", sub: "3 signaux concordants", accent: true },
-          ].map((k, i) => (
-            <div key={k.label} className="rise rounded-2xl border border-[#e8e4dc] bg-white px-5 py-4" style={{ animationDelay: `${150 + i * 90}ms` }}>
-              <p className={`font-serif text-4xl font-light tabular-nums ${k.accent ? "text-[#b14a27]" : "text-ink"}`}>{k.value}</p>
-              <p className="mt-1 text-[14px] text-ink">{k.label}</p>
-              <p className="text-xs text-muted">{k.sub}</p>
-            </div>
-          ))}
-        </div>
+          <p className="mt-9 text-xs font-medium uppercase tracking-[0.16em] text-muted">Son entourage</p>
+          <ul className="mt-3 space-y-3">
+            {PROFILE.circle.map((p) => (
+              <li key={p.who} className="text-[15px]">
+                <span className="text-ink">{p.who}</span> <span className="text-muted">· {p.role}, {p.note}</span>
+              </li>
+            ))}
+          </ul>
 
-        <div className="mt-4 grid grid-cols-3 gap-4">
-          {metrics.map((m, i) => (
-            <BigChart key={m.id} metric={m} upto={upto} delay={450 + i * 80} />
-          ))}
-        </div>
+          <p className="mt-8 text-xs font-medium uppercase tracking-[0.16em] text-muted">Ce qui compte pour lui</p>
+          <ul className="mt-3 space-y-2 text-[15px] text-ink">
+            {PROFILE.habits.map((h) => (
+              <li key={h}>{h}</li>
+            ))}
+          </ul>
 
-        <div className={`mt-4 flex items-center justify-between gap-10 rounded-2xl border px-6 py-5 transition-all duration-700 ${done ? "border-[#f1cdbf] bg-[#fdf4ef] opacity-100" : "border-transparent opacity-0"}`}>
-          <p className="max-w-3xl text-[16px] leading-relaxed text-[#3a352f]">
-            Depuis la semaine {firstWeek}, <strong>la mémoire, le langage et le lien social dérivent dans le même sens</strong>. Pris un par un, chaque signal reste banal.
-            Ensemble, ils s&apos;écartent de la référence personnelle de {name} bien au-delà de ses variations habituelles.
+          <p className="mt-8 border-t border-[#ebe7df] pt-5 text-sm text-muted">
+            Suivi depuis le 19 septembre · appels le mardi et le vendredi
           </p>
-          <button
-            onClick={onCall}
-            disabled={!done}
-            className="flex shrink-0 items-center gap-3 rounded-full bg-[#4a8a73] px-7 py-4 text-white shadow-[0_16px_32px_-16px_rgba(74,138,115,0.9)] transition hover:-translate-y-0.5"
-          >
-            <PhoneIcon className="h-5 w-5" />
-            Appeler {name} maintenant
-          </button>
-        </div>
+        </aside>
+
+        <section>
+          <p className="rise text-xs font-medium uppercase tracking-[0.16em] text-muted" style={{ animationDelay: "150ms" }}>
+            Ce que ses 23 derniers appels montrent
+          </p>
+          <h2 className="rise mt-2 max-w-2xl font-serif text-[1.75rem] font-light leading-snug" style={{ animationDelay: "250ms" }}>
+            Depuis quelques semaines, {name} marque des pauses de plus en plus longues en parlant.
+          </h2>
+
+          <div className="rise mt-5 rounded-2xl border border-[#e8e4dc] bg-white px-6 pb-3 pt-4" style={{ animationDelay: "400ms" }}>
+            <div className="flex items-baseline justify-between">
+              <p className="text-[14px] text-ink">Durée moyenne des pauses</p>
+              <p className="text-sm text-muted">
+                d&apos;habitude 0,8 s → <span className={done ? "font-medium text-[#b14a27]" : ""}>aujourd&apos;hui 1,3 s</span>
+              </p>
+            </div>
+            <PauseChart upto={upto} />
+          </div>
+
+          <div className="mt-4 divide-y divide-[#ebe7df] border-y border-[#ebe7df]">
+            {FINDINGS.map((f, i) => (
+              <div
+                key={f.id}
+                className={`flex items-center justify-between py-3 transition-all duration-700 ${done ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"}`}
+                style={{ transitionDelay: `${i * 180}ms` }}
+              >
+                <div>
+                  <p className="text-[15px] text-ink">{f.title}</p>
+                  <p className="text-sm text-muted">{f.note}</p>
+                </div>
+                <span className={`rounded-full px-3 py-1 text-xs ${f.tone === "signal" ? "bg-[#fbe6dd] text-[#b14a27]" : "bg-[#f7ecd6] text-[#9a6b12]"}`}>
+                  depuis sem. {f.since}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div className={`mt-6 flex items-center justify-between transition-all delay-700 duration-700 ${done ? "opacity-100" : "opacity-0"}`}>
+            <p className="max-w-md text-sm text-muted">Chaque signal seul reste banal. Ensemble et durables, ils méritent l&apos;attention de son médecin.</p>
+            <button
+              onClick={onCall}
+              disabled={!done}
+              className="flex items-center gap-3 rounded-full bg-[#4a8a73] px-7 py-4 text-white shadow-[0_16px_32px_-16px_rgba(74,138,115,0.9)] transition hover:-translate-y-0.5"
+            >
+              <PhoneIcon className="h-5 w-5" />
+              Appeler {name}
+            </button>
+          </div>
+        </section>
       </div>
     </main>
   );
@@ -789,7 +769,7 @@ export default function CallDemo() {
     return () => window.removeEventListener("keydown", down);
   }, [isLive, live]);
 
-  const name = isLive ? "Robert" : "Jeanne";
+  const name = "Robert";
   const view = isLive
     ? {
         phase: live.phase,
@@ -869,7 +849,7 @@ export default function CallDemo() {
                 onClick={() => switchMode(m)}
                 className={`rounded-full px-3.5 py-1 transition ${mode === m ? "bg-[#4a8a73] text-white" : "text-muted hover:text-ink"}`}
               >
-                {m === "demo" ? "Démo · Jeanne" : "Live · Robert"}
+                {m === "demo" ? "Enregistré" : "Live"}
               </button>
             ))}
           </div>

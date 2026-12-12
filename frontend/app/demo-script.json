@@ -1,69 +1,97 @@
 [
   {
     "who": "aion",
-    "text": "Bonjour Jeanne, c'est aiön. Comment s'est passée votre semaine ?",
-    "ms": 2880
+    "text": "Bonjour Robert, c'est aiön ! Comment allez-vous aujourd'hui ?",
+    "ms": 3059
   },
   {
     "who": "user",
-    "text": "Bonjour… Oh, [[tranquille. Je suis restée…]] à la maison, surtout. Il faisait froid.",
+    "text": "Oh… bonjour. Ça va, ça va.",
+    "reveals": [
+      "tone"
+    ],
+    "pauses_ms": [
+      1100
+    ],
+    "ms": 3228
+  },
+  {
+    "who": "aion",
+    "text": "Ah, ça me fait plaisir de vous entendre ! Et vos tulipes, elles commencent à sortir ?",
+    "ms": 4130
+  },
+  {
+    "who": "user",
+    "text": "Les tulipes… [[je ne suis pas allé au jardin.]] Il faisait trop froid. Je suis resté… à la maison, surtout.",
     "reveals": [
       "pauses",
       "vocab",
       "outings"
     ],
     "tags": [
-      "2 sorties"
+      "1 sortie"
     ],
-    "ms": 9000,
     "pauses_ms": [
-      1300,
+      1500,
       2100
-    ]
+    ],
+    "ms": 9318
   },
   {
     "who": "aion",
-    "text": "Mardi, vous m'aviez parlé de votre petite-fille Léa. Comment s'est passé son examen ?",
-    "ms": 3760
+    "text": "Oh, ce froid, il ne donne pas envie de sortir… Et samedi, vous êtes allé au marché avec Simone ?",
+    "ms": 5095
   },
   {
     "who": "user",
-    "text": "Léa ? Son examen… [[Je ne sais plus très bien.]] Elle a dû me le dire.",
+    "text": "Non… [[j'y suis pas allé.]] Je l'ai pas vue, Simone.",
+    "pauses_ms": [
+      1600
+    ],
+    "ms": 4125
+  },
+  {
+    "who": "aion",
+    "text": "D'accord. Et votre petit-fils Hugo, il avait son grand match de rugby. Comment ça s'est passé ?",
+    "ms": 5244
+  },
+  {
+    "who": "user",
+    "text": "Hugo ? Son match… [[je ne sais plus très bien.]] Il a dû me le dire.",
     "reveals": [
       "recall"
     ],
     "tags": [
       "rappel manqué"
     ],
-    "ms": 6220,
     "pauses_ms": [
       2300
-    ]
+    ],
+    "ms": 5735
   },
   {
     "who": "aion",
-    "text": "Ce n'est pas grave. Vous avez vu du monde cette semaine ?",
-    "ms": 2400
+    "text": "Ce n'est pas grave, vous lui demanderez dimanche. Et Sophie, vous avez eu de ses nouvelles ?",
+    "ms": 4390
   },
   {
     "who": "user",
-    "text": "Ma fille est passée dimanche. Sinon… [[non, pas grand monde.]]",
+    "text": "Elle m'a appelé. Sinon… [[pas grand monde.]]",
     "reveals": [
-      "people",
-      "tone"
+      "people"
     ],
     "tags": [
       "1 proche cité"
     ],
-    "ms": 5300,
     "pauses_ms": [
       1700
-    ]
+    ],
+    "ms": 3728
   },
   {
     "who": "aion",
-    "text": "Et pas de chute, pas de vertige ?",
-    "ms": 1600
+    "text": "Je comprends. Et vous n'avez pas fait de chute, pas eu de vertige ces jours-ci ?",
+    "ms": 3632
   },
   {
     "who": "user",
@@ -71,11 +99,11 @@
     "reveals": [
       "falls"
     ],
-    "ms": 1600
+    "ms": 1410
   },
   {
     "who": "aion",
-    "text": "Merci Jeanne. Je vous rappelle vendredi. Prenez bien soin de vous.",
-    "ms": 3200
+    "text": "Tant mieux. Je vous rappelle vendredi, Robert. Prenez bien soin de vous.",
+    "ms": 3717
   }
 ]

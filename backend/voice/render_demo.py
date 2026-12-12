@@ -1,4 +1,4 @@
-"""Pre-renders the scripted call demo with Voxtral once, so replaying the demo costs nothing."""
+"""Pre-renders the scripted call demo with Gradium once, so replaying the demo costs nothing."""
 import asyncio
 import json
 import re
@@ -7,15 +7,16 @@ from pathlib import Path
 
 import numpy as np
 
-from backend.voice.pipeline import SpeechStream
+from backend.voice.pipeline import GradiumSpeech
 
-VOICES = {"aion": "01a151d2-8c29-766d-9ca2-30f33707cef6", "user": "4adeb2c6-25a3-44bc-8100-5234dfc1193b"}  # Léa, Marie - Sad
+VOICES = {"aion": "0fvH6XAKvA748v2v", "user": "F7Iib4MAyHIRed0x"}  # Tiphaine, Armand
+SESSIONS = asyncio.Semaphore(2)  # Gradium free plan: 2 concurrent TTS sessions
 FRONT = Path(__file__).resolve().parents[2] / "frontend"
 SCRIPT = FRONT / "app" / "demo-script.json"
 OUT = FRONT / "public" / "demo"
 
 
-PAUSES_MS = {1: [1300, 2100], 3: [2300], 5: [1700]}  # Jeanne's hesitations, inserted as real silence
+PAUSES_MS = {1: [1100], 3: [1500, 2100], 5: [1600], 7: [2300], 9: [1700]}  # Robert's hesitations, inserted as real silence
 
 
 async def synth(text: str, voice: str) -> np.ndarray:
@@ -24,10 +25,13 @@ async def synth(text: str, voice: str) -> np.ndarray:
     async def collect(pcm: bytes):
         chunks.append(pcm)
 
-    async with SpeechStream(collect, voice=voice) as speech:
+    async with SESSIONS, GradiumSpeech(collect, voice=voice) as speech:
         await speech.say(text)
-        await speech.flush()
-    return np.frombuffer(b"".join(chunks), dtype=np.float32)
+    samples = np.frombuffer(b"".join(chunks), dtype=np.float32)
+    # Gradium pads each session with silence; trim it so the inserted pauses are the only gaps.
+    voiced = np.flatnonzero(np.abs(samples) > 0.02)
+    pad = int(0.06 * 24000)
+    return samples[max(0, voiced[0] - pad): voiced[-1] + pad]
 
 
 async def render(i: int, step: dict) -> int:
