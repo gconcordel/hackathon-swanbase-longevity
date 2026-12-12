@@ -42,6 +42,11 @@ def patient(patient_id: str):
     return {"overview": get_overview(session), "markers": session.analysis["markers"], "context": session.context}
 
 
+@app.get("/signals")
+def signals():
+    return call_agent.rules.SIGNALS
+
+
 @app.post("/upload")
 async def upload(files: list[UploadFile]):
     started = time.perf_counter()

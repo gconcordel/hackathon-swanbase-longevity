@@ -7,6 +7,7 @@ from mistralai.client import Mistral
 
 from backend import config
 from backend.budget import charge_chat, check, text_of
+from backend.call import rules
 
 client = Mistral(api_key=config.MISTRAL_API_KEY)
 
@@ -32,7 +33,11 @@ TOPICS = {
 TURN_PROMPT = f"""Tu es aiön, une voix chaleureuse qui appelle {NAME}, 78 ans, deux fois par semaine pour prendre de ses nouvelles. Il vit seul.
 Tu as une vraie conversation téléphonique, comme une petite-fille attentive ou une voisine bienveillante. Pas un questionnaire.
 
+{rules.PROFILE}
+
 {LAST_CALL_NOTES}
+
+{rules.EXAMPLES}
 
 Comment mener l'appel :
 - Écoute vraiment. Rebondis sur ce qu'il vient de dire avec ses propres mots, montre de l'intérêt, réagis avec émotion (joie, compassion, humour léger).
@@ -96,19 +101,15 @@ class CallState:
     covered: set[str] = field(default_factory=set)
     just_asked: set[str] = field(default_factory=set)
     closing: bool = False
+    declined: set[str] = field(default_factory=set)
+    attempts: dict[str, int] = field(default_factory=dict)
+    current: str | None = None
+    label: str = ""
+    alert: bool = False
+    not_heard: int = 0
 
     def remaining(self) -> list[str]:
-        return [t for t in TOPICS if t not in self.covered]
-
-    def steer(self) -> str:
-        left = self.remaining()
-        if not left or self.turn >= MAX_TURNS - 1:
-            self.closing = True
-            return "Il est temps de conclure : remercie-le chaleureusement en rebondissant sur ce qu'il vient de dire, dis que tu le rappelles vendredi. Pas de question."
-        done = ", ".join(self.covered) or "aucun"
-        todo = "\n".join(f"- {t} : {TOPICS[t]}" for t in left)
-        urgency = "" if self.turn < 5 else f"\nL'appel avance : aborde maintenant « {left[0]} », avec une transition naturelle."
-        return f"Échange n°{self.turn + 1} (vise 6 à 8 échanges au total). Sujets déjà couverts : {done}.\nSujets restant à aborder pendant l'appel, quand une transition naturelle se présente :\n{todo}{urgency}"
+        return [t for t in TOPICS if t not in self.covered and t not in self.declined]
 
 
 async def turn_text(state: CallState, answer: str):
@@ -117,15 +118,18 @@ async def turn_text(state: CallState, answer: str):
         {"role": "system", "content": TURN_PROMPT},
         *state.history,
         {"role": "user", "content": answer},
-        {"role": "system", "content": state.steer()},
+        {"role": "system", "content": rules.directive(state, rules.classify(answer), MAX_TURNS)},
     ]
     stream = await client.chat.stream_async(model=config.MISTRAL_CHAT_MODEL, messages=messages, temperature=0.7, max_tokens=90)
-    usage = None
+    usage, asked = None, False
     async for chunk in stream:
         usage = chunk.data.usage or usage
         delta = chunk.data.choices[0].delta
-        if delta.content:
-            yield text_of(delta.content)
+        if delta.content and not asked:
+            piece = text_of(delta.content)
+            # One question per turn: nothing is spoken after the first question mark.
+            asked = "?" in piece
+            yield rules.first_question(piece) if asked else piece
     charge_chat(usage)
 
 
@@ -198,6 +202,8 @@ def metrics(state: CallState) -> dict:
 
 
 def summary(state: CallState) -> str:
+    if state.alert:
+        return f"Alerte : {NAME} a évoqué une détresse ou un danger pendant l'appel. Prévenir Sophie et le médecin traitant sans attendre."
     m = metrics(state)
     flagged = {k for k, v in m.items() if v["status"] != "stable"}
     parts = []
