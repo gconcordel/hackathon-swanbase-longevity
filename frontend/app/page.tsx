@@ -402,15 +402,57 @@ function OverlayChart() {
   );
 }
 
-function Report({ name, onCall, onBack }: { name: string; onCall: () => void; onBack: () => void }) {
+type Screen = "home" | "report" | "call" | "actions";
+
+function TopBar({ screen, mode, onMode, onReplay, onGo, onHome }: { screen: Screen; mode: Mode; onMode: (m: Mode) => void; onReplay: () => void; onGo: (s: Screen) => void; onHome: () => void }) {
+  const tab = (target: Screen, label: string) => (
+    <button
+      onClick={() => onGo(target)}
+      className={`relative rounded-full px-4 py-1.5 transition ${screen === target ? "bg-[#e4eee9] text-[#2f6150]" : "text-muted hover:text-ink"}`}
+    >
+      {label}
+    </button>
+  );
   return (
-    <main className="relative z-10 min-h-screen bg-[#f6f7f5]">
-      <header className="flex items-center justify-between border-b border-[#ebe7df] px-10 py-5">
-        <button onClick={onBack}>
+    <header className="flex items-center justify-between border-b border-[#ebe7df] bg-[#f6f7f5]/90 px-10 py-4 backdrop-blur">
+      <div className="flex items-baseline gap-6">
+        <button onClick={onHome}>
           <Wordmark />
         </button>
-        <span className="text-sm text-muted">Mardi 12 décembre</span>
-      </header>
+        <span className="text-sm text-muted">
+          Suivi de <span className="text-ink">Robert Martin</span>, 78 ans · mardi 12 décembre
+        </span>
+      </div>
+      <nav className="flex items-center gap-2 text-sm">
+        <div className="flex rounded-full border border-[#e2ddd3] bg-white p-0.5">
+          {(["demo", "live"] as Mode[]).map((m) => (
+            <button
+              key={m}
+              disabled={STATIC && m === "live"}
+              title={STATIC && m === "live" ? "Disponible en local uniquement" : undefined}
+              onClick={() => onMode(m)}
+              className={`rounded-full px-3.5 py-1 transition disabled:cursor-not-allowed disabled:opacity-40 ${mode === m ? "bg-[#4a8a73] text-white" : "text-muted hover:text-ink"}`}
+            >
+              {m === "demo" ? "Enregistré" : "Live"}
+            </button>
+          ))}
+        </div>
+        <button onClick={onReplay} className="rounded-full px-4 py-1.5 text-muted transition hover:text-ink">
+          ↻ Rejouer
+        </button>
+        <span className="mx-1 h-4 w-px bg-[#e2ddd3]" />
+        {tab("report", "Analytics")}
+        {tab("call", "Appel")}
+        {tab("actions", "Actions suivantes")}
+      </nav>
+    </header>
+  );
+}
+
+function Report({ name, onCall, bar }: { name: string; onCall: () => void; bar: React.ReactNode }) {
+  return (
+    <main className="relative z-10 min-h-screen bg-[#f6f7f5]">
+      {bar}
 
       <div className="mx-auto grid max-w-[1200px] grid-cols-[300px_1fr] gap-16 px-10 pt-12">
         <aside>
@@ -478,7 +520,7 @@ const DEMO_SUMMARY =
   "Depuis un mois, la mémoire et le langage de Robert s'écartent de sa normale : pauses plus longues en parlant, détails de l'appel précédent oubliés. Il sort moins et évoque moins ses proches. Aucune chute signalée.";
 const SLOTS = ["Jeu. 14 déc. · 10:30", "Lun. 18 déc. · 15:00", "Mar. 19 déc. · 09:15"];
 
-function Decisions({ name, summary, metrics, onBack, onHome }: { name: string; summary: string | null; metrics: Metric[]; onBack: () => void; onHome: () => void }) {
+function Decisions({ name, summary, metrics, bar }: { name: string; summary: string | null; metrics: Metric[]; bar: React.ReactNode }) {
   const text = summary ?? DEMO_SUMMARY;
   const [message, setMessage] = useState(
     `Bonjour Sophie, c'est Clara, d'aiön. J'ai appelé votre père ce matin : il va bien, mais depuis quelques semaines il cherche davantage ses mots et sort moins. Rien d'urgent. Je propose d'en parler au Dr Lefèvre, pourriez-vous l'appeler cette semaine ?`,
@@ -501,14 +543,7 @@ function Decisions({ name, summary, metrics, onBack, onHome }: { name: string; s
   return (
     <>
       <main className="relative z-10 min-h-screen bg-[#f6f7f5]">
-        <header className="flex items-center justify-between border-b border-[#ebe7df] px-10 py-5">
-          <button onClick={onHome}>
-            <Wordmark />
-          </button>
-          <button onClick={onBack} className="text-sm text-muted hover:text-ink">
-            ← Revenir à l&apos;appel
-          </button>
-        </header>
+        {bar}
 
         <div className="mx-auto max-w-[1200px] px-10 pt-10">
           <p className="rise font-mono text-xs uppercase tracking-[0.16em] text-muted">Après l&apos;appel de ce matin · {name} Martin</p>
@@ -815,7 +850,8 @@ function useLiveCall(orbRef: React.RefObject<HTMLDivElement | null>, active: boo
 
 export default function CallDemo() {
   const [mode, setMode] = useState<Mode>("demo");
-  const [screen, setScreen] = useState<"home" | "report" | "call" | "actions">("home");
+  const [screen, setScreen] = useState<Screen>("home");
+  const [run, setRun] = useState(0);
   const [phase, setPhase] = useState<Phase>("ringing");
   const [step, setStep] = useState(0);
   const [playhead, setPlayhead] = useState(0);
@@ -997,6 +1033,14 @@ export default function CallDemo() {
     return [...(longest >= LABEL_PAUSE_MS ? [`pause ${fmtSec(longest)}`] : []), ...(t.tags ?? []).filter((tag) => !tag.startsWith("pause"))];
   };
 
+  const replay = () => {
+    demoReset();
+    live.reset();
+    setRun((n) => n + 1);
+    setScreen("call");
+  };
+  const bar = <TopBar screen={screen} mode={mode} onMode={switchMode} onReplay={replay} onGo={setScreen} onHome={restart} />;
+
   if (screen === "home")
     return (
       <Home
@@ -1010,38 +1054,13 @@ export default function CallDemo() {
         }}
       />
     );
-  if (screen === "report") return <Report name={name} onCall={() => setScreen("call")} onBack={restart} />;
+  if (screen === "report") return <Report name={name} onCall={() => setScreen("call")} bar={bar} />;
   if (screen === "actions")
-    return <Decisions name={name} summary={isLive ? live.summary : null} metrics={signals.flatMap((sg) => sg.metrics)} onBack={() => setScreen("call")} onHome={restart} />;
+    return <Decisions name={name} summary={isLive ? live.summary : null} metrics={signals.flatMap((sg) => sg.metrics)} bar={bar} />;
 
   return (
     <main className="relative z-10 flex h-screen flex-col bg-[#f6f7f5]">
-      <header className="flex items-center justify-between border-b border-[#ebe7df] px-10 py-5">
-        <div className="flex items-baseline gap-6">
-          <Wordmark />
-          <span className="text-sm text-muted">
-            Suivi de <span className="text-ink">{name} Martin</span>, 78 ans
-          </span>
-        </div>
-        <div className="flex items-center gap-5 text-sm text-muted">
-          <span>Appel n°24 · mardi 12 décembre</span>
-          <span className="h-4 w-px bg-[#e2ddd3]" />
-          <div className={`${STATIC ? "hidden" : "flex"} rounded-full border border-[#e2ddd3] bg-white p-0.5`}>
-            {(["demo", "live"] as Mode[]).map((m) => (
-              <button
-                key={m}
-                onClick={() => switchMode(m)}
-                className={`rounded-full px-3.5 py-1 transition ${mode === m ? "bg-[#4a8a73] text-white" : "text-muted hover:text-ink"}`}
-              >
-                {m === "demo" ? "Enregistré" : "Live"}
-              </button>
-            ))}
-          </div>
-          <button onClick={restart} className="rounded-full border border-[#e2ddd3] bg-white px-4 py-1.5 text-ink transition hover:border-[#5f9c86]">
-            Rejouer
-          </button>
-        </div>
-      </header>
+      {bar}
 
       <div className="mx-auto grid min-h-0 w-full max-w-[1440px] flex-1 grid-cols-[1fr_340px_1fr] gap-10 px-10 py-8">
         <section className="flex min-h-0 flex-col">
@@ -1094,7 +1113,7 @@ export default function CallDemo() {
         </section>
 
         <section className="flex items-center justify-center">
-          <div className="relative h-[640px] w-[316px] rounded-[52px] bg-[#1d1b18] p-[11px] shadow-[0_50px_90px_-40px_rgba(30,40,35,0.6)]">
+          <div key={run} className="phone-spin relative h-[640px] w-[316px] rounded-[52px] bg-[#1d1b18] p-[11px] shadow-[0_50px_90px_-40px_rgba(30,40,35,0.6)]">
             <div className="relative flex h-full flex-col items-center overflow-hidden rounded-[42px] bg-gradient-to-b from-[#ffffff] via-[#f4f8f5] to-[#e3efe9] px-6 pb-10 pt-14">
               <div className="absolute top-3 h-[26px] w-[96px] rounded-full bg-[#1d1b18]" />
               <>
