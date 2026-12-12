@@ -165,25 +165,50 @@ function Waveform({ wave, progress = 1 }: { wave: Wave; progress?: number }) {
   );
 }
 
+const ZOOM_POINTS = 6;
+
 function Sparkline({ metric, revealed, upto }: { metric: Metric; revealed: boolean; upto: number }) {
-  const values = [...metric.history.slice(0, upto), ...(revealed ? [metric.today] : [])];
-  const all = [...metric.history, metric.today];
-  const lo = Math.min(...all);
-  const hi = Math.max(...all);
-  const span = hi - lo || 1;
+  // Constant point count (today sits on the last point until revealed) so the CSS path transition can morph between full view and zoom.
+  const shown = metric.history.slice(0, upto);
+  const pts = [...shown, revealed ? metric.today : shown[shown.length - 1]];
+  const zoom = revealed;
   const W = 120;
   const H = 26;
-  const x = (i: number) => (i / HISTORY) * W;
+  const first = zoom ? HISTORY - ZOOM_POINTS + 1 : 0;
+  const scope = zoom ? [...metric.history.slice(first), metric.today] : [...metric.history, metric.today];
+  const lo = Math.min(...scope);
+  const hi = Math.max(...scope);
+  const span = hi - lo || 1;
+  const x = (i: number) => ((((upto < HISTORY || !revealed) && i === pts.length - 1 ? i - 1 : i) - first) / (HISTORY - first)) * W;
   const y = (v: number) => H - 4 - ((v - lo) / span) * (H - 8);
   const base = metric.history.slice(0, 12);
   const bandTop = y(Math.max(...base));
   const bandBottom = y(Math.min(...base));
   const drift = driftIndex(metric);
   const color = revealed ? STATUS_STYLE[metric.status].stroke : drift !== null && upto > drift ? "#d39a2e" : "#b9b2a6";
+  const morph = "all 0.9s cubic-bezier(0.22, 1, 0.36, 1)";
+  const clip = `clip-${metric.id}`;
   return (
     <svg width={W + 6} height={H} className="overflow-visible">
-      <rect x={0} y={bandTop - 2} width={W} height={Math.max(4, bandBottom - bandTop + 4)} rx={3} fill="#5f9c86" opacity={0.1} />
-      {drift !== null && upto > drift && (
+      <defs>
+        <clipPath id={clip}>
+          <rect x={-2} y={-4} width={W + 8} height={H + 8} />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${clip})`}>
+        <rect x={0} width={W} rx={3} fill="#5f9c86" opacity={0.1} style={{ y: bandTop - 2, height: Math.max(4, bandBottom - bandTop + 4), transition: morph }} />
+        {pts.length > 1 && (
+          <path
+            fill="none"
+            stroke={color}
+            strokeWidth={1.6}
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            style={{ d: `path("${pts.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(2)},${y(v).toFixed(2)}`).join(" ")}")`, transition: morph }}
+          />
+        )}
+      </g>
+      {drift !== null && upto > drift && !zoom && (
         <g className="word-in">
           <line x1={x(drift)} x2={x(drift)} y1={-2} y2={H} stroke="#d9623b" strokeDasharray="2 3" opacity={0.7} />
           <text x={x(drift)} y={-5} textAnchor="middle" fontSize={9} fill="#b14a27" fontWeight={600}>
@@ -191,10 +216,12 @@ function Sparkline({ metric, revealed, upto }: { metric: Metric; revealed: boole
           </text>
         </g>
       )}
-      {values.length > 1 && (
-        <polyline points={values.map((v, i) => `${x(i)},${y(v)}`).join(" ")} fill="none" stroke={color} strokeWidth={1.6} strokeLinejoin="round" strokeLinecap="round" />
+      {zoom && (
+        <text x={0} y={-5} fontSize={9} fill="#8a857c" className="fade-in">
+          3 dernières sem.
+        </text>
       )}
-      {revealed && <circle cx={x(HISTORY)} cy={y(metric.today)} r={3.5} fill={color} stroke="white" strokeWidth={1.5} className="word-in" />}
+      {revealed && <circle r={3.5} fill={color} stroke="white" strokeWidth={1.5} className="word-in" style={{ cx: x(pts.length - 1), cy: y(metric.today), transition: morph }} />}
     </svg>
   );
 }
