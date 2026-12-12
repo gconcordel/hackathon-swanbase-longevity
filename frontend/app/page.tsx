@@ -458,7 +458,7 @@ function Decisions({ name, summary, metrics, onBack, onHome }: { name: string; s
 
   return (
     <>
-      <main className="relative z-10 min-h-screen bg-[#f6f7f5] print:hidden">
+      <main className="relative z-10 min-h-screen bg-[#f6f7f5]">
         <header className="flex items-center justify-between border-b border-[#ebe7df] px-10 py-5">
           <button onClick={onHome}>
             <Wordmark />
@@ -513,13 +513,28 @@ function Decisions({ name, summary, metrics, onBack, onHome }: { name: string; s
                 done("Compte rendu généré")
               ) : null}
               <button
-                onClick={() => {
+                onClick={async () => {
+                  // Open the tab inside the click so the browser does not block it as a popup.
+                  const tab = window.open("", "_blank");
+                  const res = await fetch(`${API}/report`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      name,
+                      summary: text,
+                      metrics: metrics.map((m) => {
+                        const d = driftIndex(m);
+                        return { label: m.label, ref: m.ref, display: m.display, status: m.status, history: [...m.history, m.today], since: d === null ? null : week(d) };
+                      }),
+                    }),
+                  });
+                  const url = URL.createObjectURL(await res.blob());
+                  if (tab) tab.location.href = url;
                   setPdf(true);
-                  setTimeout(() => window.print(), 50);
                 }}
                 className={`${pdf ? "mt-3" : "mt-auto"} rounded-full border border-[#e2ddd3] bg-white px-5 py-2.5 text-sm text-ink transition hover:-translate-y-0.5`}
               >
-                {pdf ? "Télécharger à nouveau" : "Générer le PDF"}
+                {pdf ? "Rouvrir le PDF" : "Ouvrir le compte rendu (PDF)"}
               </button>
             </section>
 
@@ -556,43 +571,6 @@ function Decisions({ name, summary, metrics, onBack, onHome }: { name: string; s
         </div>
       </main>
 
-      <article className="hidden bg-white p-12 text-[13px] leading-relaxed text-black print:block">
-        <div className="flex items-baseline justify-between border-b border-black/20 pb-4">
-          <Wordmark className="text-3xl" />
-          <span>Compte rendu de suivi · 12 décembre</span>
-        </div>
-        <p className="mt-6">À l&apos;attention du Dr Lefèvre, médecin traitant</p>
-        <h1 className="mt-2 text-2xl">{name} Martin, 78 ans</h1>
-        <p>Hypertension traitée, diabète de type 2 · Amlodipine 5 mg, metformine 1 g · MMSE 28/30 (mars 2025)</p>
-        <h2 className="mt-6 font-semibold">Synthèse</h2>
-        <p>{text}</p>
-        <h2 className="mt-6 font-semibold">Indicateurs (23 appels, 2 par semaine, comparés à sa référence personnelle des 12 premières semaines)</h2>
-        <table className="mt-2 w-full border-collapse">
-          <thead>
-            <tr className="border-b border-black/30 text-left">
-              <th className="py-1">Indicateur</th>
-              <th>Référence</th>
-              <th>Appel du jour</th>
-              <th>Hors normale depuis</th>
-            </tr>
-          </thead>
-          <tbody>
-            {metrics.map((m) => {
-              const d = driftIndex(m);
-              return (
-                <tr key={m.id} className="border-b border-black/10">
-                  <td className="py-1">{m.label}</td>
-                  <td>{m.ref}</td>
-                  <td>{m.display}</td>
-                  <td>{d === null ? "—" : `semaine ${week(d)}`}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        <h2 className="mt-6 font-semibold">Suggestion</h2>
-        <p>Évaluation cognitive (consultation mémoire). Ce document n&apos;est pas un diagnostic : il signale une évolution par rapport aux habitudes de la personne.</p>
-      </article>
     </>
   );
 }

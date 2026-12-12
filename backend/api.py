@@ -4,7 +4,7 @@ import re
 import time
 
 import pandas as pd
-from fastapi import FastAPI, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi import Body, FastAPI, Response, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend import config
@@ -12,6 +12,7 @@ from backend.agent.sentinel import run_turn
 from backend.agent.tools import PatientSession, get_overview
 from backend.call import agent as call_agent
 from backend.ingest.extract import extract_many
+from backend.report import build as build_report
 from backend.signals.clinical import egfr_ckd_epi_2021, fib4, tyg
 from backend.voice.pipeline import speech as open_speech, transcribe
 
@@ -195,3 +196,9 @@ async def call(ws: WebSocket):
                 break
     except WebSocketDisconnect:
         pass
+
+
+@app.post("/report")
+async def report(payload: dict = Body(...)):
+    pdf = build_report(payload["name"], payload["summary"], payload["metrics"])
+    return Response(pdf, media_type="application/pdf", headers={"Content-Disposition": 'inline; filename="compte-rendu-aion.pdf"'})
