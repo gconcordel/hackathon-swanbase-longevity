@@ -6,7 +6,7 @@ git clone https://github.com/gconcordel/hackathon-swanbase-longevity && cd hacka
 cp .env.example .env          # mettre SA clé Mistral (jamais dans le chat ni sur git)
 uv sync
 uv run uvicorn backend.api:app --port 8000 --reload --reload-dir backend
-cd frontend && npm install && npm run dev   # http://localhost:3000 → « dossier de Claire »
+cd frontend && npm install && npm run dev   # http://localhost:3000 → démo d'appel (0 €) ; /bilans → ancien parcours bilans PDF
 ```
 Plafond de dépense local : 30 $ (`backend/config.py`, `MISTRAL_BUDGET_USD`), suivi dans `.mistral_spend.json`.
 
