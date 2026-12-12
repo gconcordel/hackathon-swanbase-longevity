@@ -74,26 +74,26 @@ function TrajectoryCard({ name, marker, alert }: { name: string; marker: Marker;
           <ComposedChart data={data} margin={{ top: 28, right: 16, bottom: 0, left: 16 }}>
             <defs>
               <linearGradient id="trend" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#d9623b" stopOpacity={0.18} />
-                <stop offset="100%" stopColor="#d9623b" stopOpacity={0} />
+                <stop offset="0%" stopColor="#e0452b" stopOpacity={0.18} />
+                <stop offset="100%" stopColor="#e0452b" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <ReferenceArea y1={lo ?? yMin} y2={hi ?? yMax} fill="#7f9c86" fillOpacity={0.12} />
+            <ReferenceArea y1={lo ?? yMin} y2={hi ?? yMax} fill="#3b6be6" fillOpacity={0.12} />
             {lo !== null && (
-              <ReferenceLine y={lo} stroke="#7f9c86" strokeDasharray="3 5" label={{ value: "limite du labo", fill: "#5d7a65", fontSize: 13, position: "insideBottomRight" }} />
+              <ReferenceLine y={lo} stroke="#3b6be6" strokeDasharray="3 5" label={{ value: "limite du labo", fill: "#173da6", fontSize: 13, position: "insideBottomRight" }} />
             )}
             {alert && (
               <ReferenceLine
                 x={toTs(alert.first_detectable)}
-                stroke="#d9623b"
+                stroke="#e0452b"
                 strokeWidth={1.5}
-                label={{ value: "aiön l'aurait vu ici", fill: "#d9623b", fontSize: 13, position: "top" }}
+                label={{ value: "aiön l'aurait vu ici", fill: "#e0452b", fontSize: 13, position: "top" }}
               />
             )}
             <XAxis dataKey="ts" type="number" scale="time" domain={[t0 - 150 * DAY, "dataMax"]} tickFormatter={(ts) => new Date(ts).getFullYear().toString()} stroke="#b8ad9e" tickLine={false} axisLine={false} fontSize={13} />
             <YAxis domain={[yMin, yMax]} hide />
-            <Area dataKey="fit" stroke="#d9623b" strokeWidth={2.5} strokeDasharray="7 6" fill="url(#trend)" isAnimationActive animationDuration={1400} />
-            <Line dataKey="value" stroke="#1f1b16" strokeWidth={0} dot={{ r: 6, fill: "#1f1b16", stroke: "#fbf8f3", strokeWidth: 3 }} isAnimationActive={false} />
+            <Area dataKey="fit" stroke="#e0452b" strokeWidth={2.5} strokeDasharray="7 6" fill="url(#trend)" isAnimationActive animationDuration={1400} />
+            <Line dataKey="value" stroke="#0b1b33" strokeWidth={0} dot={{ r: 6, fill: "#0b1b33", stroke: "#ffffff", strokeWidth: 3 }} isAnimationActive={false} />
           </ComposedChart>
         </ResponsiveContainer>
       </div>
