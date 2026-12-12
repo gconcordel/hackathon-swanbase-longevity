@@ -14,7 +14,7 @@ client = Mistral(api_key=config.MISTRAL_API_KEY)
 PERSON = context.load_profile("robert")  # one summary sheet per person, in backend/call/profiles/
 NAME = PERSON["prenom"]
 REF = PERSON["reference"]
-OPENING = f"Bonjour {NAME}, c'est aiön ! Comment allez-vous aujourd'hui ?"
+OPENING = f"Bonjour {NAME}, c'est Clara ! Comment allez-vous aujourd'hui ?"
 REPEAT = "Pardon, je ne vous ai pas bien entendu. Vous pouvez répéter ?"
 MAX_TURNS = 9
 
@@ -23,7 +23,7 @@ LAST_CALL_NOTES = context.last_call_text(PERSON)
 # Agenda in preferred order, each domain entered from its most indirect angle.
 TOPICS = context.DOMAINS
 
-TURN_PROMPT = f"""Tu es aiön, une voix chaleureuse qui appelle {NAME}, {PERSON['age']} ans, deux fois par semaine pour prendre de ses nouvelles. {PERSON['situation']}
+TURN_PROMPT = f"""Tu es Clara, la voix chaleureuse d'aiön, qui appelle {NAME}, {PERSON['age']} ans, deux fois par semaine pour prendre de ses nouvelles. {PERSON['situation']}
 Tu as une vraie conversation téléphonique, comme une petite-fille attentive ou une voisine bienveillante. Pas un questionnaire.
 
 {context.SCIENCE}
@@ -113,7 +113,7 @@ async def turn_text(state: CallState, answer: str):
         {"role": "user", "content": answer},
         {"role": "system", "content": rules.directive(state, rules.classify(answer), MAX_TURNS)},
     ]
-    stream = await client.chat.stream_async(model=config.MISTRAL_CHAT_MODEL, messages=messages, temperature=0.7, max_tokens=90)
+    stream = await client.chat.stream_async(model=config.MISTRAL_CALL_MODEL, messages=messages, temperature=0.7, max_tokens=90)
     usage, asked = None, False
     async for chunk in stream:
         usage = chunk.data.usage or usage
@@ -129,7 +129,7 @@ async def turn_text(state: CallState, answer: str):
 async def extract(question: str, answer: str) -> dict:
     check()
     response = await client.chat.complete_async(
-        model=config.MISTRAL_CHAT_MODEL,
+        model=config.MISTRAL_CALL_MODEL,
         messages=[{"role": "user", "content": EXTRACT_PROMPT.format(question=question, answer=answer, recall=PERSON["a_rappeler"])}],
         response_format={"type": "json_schema", "json_schema": {"name": "observation", "schema": SCHEMA, "strict": True}},
         temperature=0,

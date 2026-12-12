@@ -90,7 +90,7 @@ class GradiumSpeech:
 
     async def __aenter__(self):
         self.ws = await websockets.connect(GRADIUM_URL, additional_headers={"x-api-key": config.GRADIUM_API_KEY})
-        await self.ws.send(json.dumps({"type": "setup", "voice_id": self.voice, "model_name": "default", "output_format": "pcm_24000"}))
+        await self.ws.send(json.dumps({"type": "setup", "voice_id": self.voice, "model_name": "default", "output_format": "pcm_24000", "json_config": {"padding_bonus": -2.0}}))
         ready = json.loads(await self.ws.recv())
         if ready["type"] == "error":
             raise RuntimeError(ready["message"])

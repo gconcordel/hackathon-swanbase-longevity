@@ -9,6 +9,8 @@ load_dotenv(ROOT / ".env")
 MISTRAL_API_KEY = os.getenv("MISTRAL_API_KEY", "")
 
 MISTRAL_CHAT_MODEL = "mistral-medium-latest"
+# Smaller model for the live call: lower latency between turns.
+MISTRAL_CALL_MODEL = "mistral-small-latest"
 MISTRAL_OCR_MODEL = "mistral-ocr-latest"
 
 MISTRAL_STT_MODEL = "voxtral-mini-transcribe-3"

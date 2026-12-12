@@ -439,7 +439,7 @@ const SLOTS = ["Jeu. 14 déc. · 10:30", "Lun. 18 déc. · 15:00", "Mar. 19 déc
 function Decisions({ name, summary, metrics, onBack, onHome }: { name: string; summary: string | null; metrics: Metric[]; onBack: () => void; onHome: () => void }) {
   const text = summary ?? DEMO_SUMMARY;
   const [message, setMessage] = useState(
-    `Bonjour Sophie, c'est aiön. J'ai appelé votre père ce matin : il va bien, mais depuis quelques semaines il cherche davantage ses mots et sort moins. Rien d'urgent. Je propose d'en parler au Dr Lefèvre, pourriez-vous l'appeler cette semaine ?`,
+    `Bonjour Sophie, c'est Clara, d'aiön. J'ai appelé votre père ce matin : il va bien, mais depuis quelques semaines il cherche davantage ses mots et sort moins. Rien d'urgent. Je propose d'en parler au Dr Lefèvre, pourriez-vous l'appeler cette semaine ?`,
   );
   const [sent, setSent] = useState(false);
   const [pdf, setPdf] = useState(false);
@@ -585,7 +585,7 @@ function useLiveCall(orbRef: React.RefObject<HTMLDivElement | null>, active: boo
   const [recordingWave, setRecordingWave] = useState<Wave | null>(null);
   const r = useRef<{
     ws?: WebSocket; ctx?: AudioContext; out?: AnalyserNode; mic?: AnalyserNode; stream?: MediaStream; next: number;
-    recorder?: MediaRecorder; awaiting: boolean; ending: boolean; agentOpen: boolean; lastWave?: Wave;
+    recorder?: MediaRecorder; awaiting: boolean; lastOutVoice?: number; ending: boolean; agentOpen: boolean; lastWave?: Wave;
     vad?: { started: boolean; lastVoice: number; lastVoiceFrame: number; firstVoiceFrame: number; silenceFrom: number | null; silenceFrame: number; pauses: number[]; at: number; levels: number[]; spans: Wave["pauses"] };
   }>({ next: 0, awaiting: false, ending: false, agentOpen: false });
 
@@ -629,7 +629,10 @@ function useLiveCall(orbRef: React.RefObject<HTMLDivElement | null>, active: boo
     const loop = setInterval(() => {
       const s = r.current;
       if (!s.ctx || !s.out || !s.mic || !s.stream) return;
-      const playing = s.ctx.currentTime < s.next + 0.25;
+      // Gradium ends each reply with ~0.7 s of silence: once the turn is over, open the mic as soon as the voice goes quiet.
+      const outLevel = rms(s.out);
+      if (outLevel > 0.01) s.lastOutVoice = performance.now();
+      const playing = s.awaiting ? performance.now() - (s.lastOutVoice ?? 0) < 200 && s.ctx.currentTime < s.next : s.ctx.currentTime < s.next + 0.25;
       const recording = s.recorder?.state === "recording";
       const micLevel = rms(s.mic);
       orbRef.current?.style.setProperty("--level", Math.min(1, playing ? rms(s.out) * 7 : recording ? micLevel * 5 : 0).toFixed(3));
@@ -1012,7 +1015,7 @@ export default function CallDemo() {
                 {view.turns.map((t, i) =>
                   !t.tokens.length ? null : t.who === "aion" ? (
                     <div key={i} className="border-l-2 border-[#9cc8b6] pl-4">
-                      <p className="mb-1 text-[11px] font-medium font-mono uppercase tracking-[0.14em] text-[#3d7562]">aiön</p>
+                      <p className="mb-1 text-[11px] font-medium font-mono uppercase tracking-[0.14em] text-[#3d7562]">Clara</p>
                       <p className="font-sans text-[17px] leading-relaxed text-ink">
                         {t.tokens.map((w, j) => (
                           <span key={j} className="word-in">{w.word} </span>
