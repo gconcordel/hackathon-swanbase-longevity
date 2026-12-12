@@ -1,10 +1,10 @@
-# Sentinel — le radar vocal des maladies silencieuses
+# aiön — la voix qui lit vos anciennes prises de sang
 
 Hackathon Swanbase Longévité.
 
 9 malades rénaux chroniques sur 10 ne le savent pas. Le signal est pourtant déjà dans leurs prises de sang :
 une fonction rénale (eGFR) qui baisse lentement, bilan après bilan, en restant « dans la norme ».
-Sentinel lit l'historique de vos bilans, détecte les dérives par rapport à **votre** trajectoire,
+aiön lit l'historique de vos bilans, détecte les dérives par rapport à **votre** trajectoire,
 vous pose à voix haute les questions de contexte qui manquent au labo, et vous remet une lettre prête pour votre médecin.
 
 ## Stack
@@ -30,7 +30,7 @@ Jeu de test (patients jamais vus pendant le réglage des seuils) :
 
 | Radar | Précision | Rappel | Avance médiane |
 |---|---|---|---|
-| Reins (Sentinel) | 0,82 | 0,94 | 2,4 ans |
+| Reins (aiön) | 0,82 | 0,94 | 2,4 ans |
 | Reins (lecture classique < 60) | 0,86 | 0,53 | −0,4 an |
 | Foie | 1,00 | 0,94 | — |
 | Glycémie | 1,00 | 0,92 | — |

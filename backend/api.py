@@ -13,7 +13,7 @@ from backend.ingest.extract import extract_many
 from backend.signals.clinical import egfr_ckd_epi_2021, fib4, tyg
 from backend.voice.pipeline import SpeechStream, transcribe
 
-app = FastAPI(title="Sentinel")
+app = FastAPI(title="aiön")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 LABS = pd.read_csv(config.DATA_OUT / "labs.csv", parse_dates=["date"])

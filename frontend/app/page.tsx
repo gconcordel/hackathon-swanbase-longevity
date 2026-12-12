@@ -1,179 +1,248 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  CartesianGrid,
-  ComposedChart,
-  Line,
-  ReferenceArea,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Area, ComposedChart, Line, ReferenceArea, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from "recharts";
 
 const API = process.env.NEXT_PUBLIC_API ?? "http://localhost:8000";
 const DEMO_PATIENT = "P-HERO";
-// Voxtral PCM output format, measured against the live API.
+// Voxtral PCM output, measured against the live API: float32 mono 24 kHz.
 const PCM_SAMPLE_RATE = 24000;
-const PCM_FLOAT32 = true;
 
 type Point = { date: string; value: number };
-type Marker = {
-  points: Point[];
-  range: [number | null, number | null];
-  baseline: number;
-  slope: number;
-  intercept: number;
-};
-type Alert = {
-  radar: "rein" | "foie" | "glycemie";
-  severity: string;
-  pattern: string;
-  first_detectable: string;
-  projected_stage3: string | null;
-  reason: string;
-  context_effect?: string;
-  confirmation_tests?: string[];
-};
-type Patient = {
-  overview: { nb_bilans: number; premier_bilan: string; dernier_bilan: string; age_actuel: number; alertes: Alert[] };
-  markers: Record<string, Marker>;
-};
-type Line = { role: "user" | "agent"; text: string };
+type Marker = { points: Point[]; range: [number | null, number | null]; slope: number; intercept: number };
+type Alert = { radar: string; severity: string; first_detectable: string; projected_stage3: string | null };
+type Patient = { overview: { nb_bilans: number; premier_bilan: string; dernier_bilan: string; alertes: Alert[] }; markers: Record<string, Marker> };
+type Turn = { role: "user" | "agent"; text: string };
+type OrbState = "idle" | "listening" | "thinking" | "speaking";
 
-const MARKER_TITLES: Record<string, string> = {
-  egfr: "Fonction rénale (DFG estimé, mL/min/1,73m²)",
-  creatinine: "Créatinine (mg/dL)",
-  glucose: "Glycémie à jeun (mg/dL)",
-  tyg: "Indice TyG",
-  fib4: "Score FIB-4",
-  alt: "ALAT (U/L)",
-  ast: "ASAT (U/L)",
-  platelets: "Plaquettes (G/L)",
-  tg: "Triglycérides (mg/dL)",
-  hdl: "HDL (mg/dL)",
-  sbp: "Tension systolique (mmHg)",
+const FRIENDLY_TITLES: Record<string, string> = {
+  egfr: "Vos reins, bilan après bilan",
+  creatinine: "Créatinine, bilan après bilan",
+  glucose: "Votre glycémie, bilan après bilan",
+  tyg: "Votre sucre et vos graisses",
+  fib4: "Votre foie, bilan après bilan",
+  alt: "Votre foie, bilan après bilan",
 };
-const RADARS: { key: Alert["radar"]; label: string; disease: string }[] = [
-  { key: "rein", label: "Reins", disease: "Maladie rénale chronique" },
-  { key: "foie", label: "Foie", disease: "Stéatose (MASLD)" },
-  { key: "glycemie", label: "Glycémie", disease: "Prédiabète" },
-];
+const CONTEXT_CHIPS: Record<string, string> = {
+  creatine: "Créatine",
+  intense_exercise: "Sport intense",
+  high_protein_diet: "Alimentation riche en protéines",
+  dehydration: "Peu d'eau",
+  nsaids: "Anti-inflammatoires",
+  diabetes_family_history: "Diabète dans la famille",
+  alcohol: "Alcool",
+  medication_other: "Autre traitement",
+  none: "Rien de particulier",
+};
+const STATUS: Record<OrbState, string> = {
+  idle: "ou maintenez la barre espace",
+  listening: "aiön vous écoute…",
+  thinking: "aiön réfléchit…",
+  speaking: "",
+};
 
 const DAY = 86_400_000;
 const toTs = (d: string) => new Date(d).getTime();
-const fmtYear = (ts: number) => new Date(ts).getFullYear().toString();
 
-function TrajectoryChart({ name, marker, alert }: { name: string; marker: Marker; alert?: Alert }) {
+function Wordmark({ size = "text-2xl" }: { size?: string }) {
+  return <span className={`font-serif ${size} font-light tracking-tight`}>aiön</span>;
+}
+
+function TrajectoryCard({ name, marker, alert }: { name: string; marker: Marker; alert?: Alert }) {
   const t0 = toTs(marker.points[0].date);
   const fitAt = (ts: number) => marker.intercept + (marker.slope * (ts - t0)) / (365.25 * DAY);
   const last = toTs(marker.points.at(-1)!.date);
-  const end = alert?.projected_stage3 && name === "egfr" ? Math.max(toTs(alert.projected_stage3), last) + 120 * DAY : last + 180 * DAY;
+  const end = alert?.projected_stage3 ? Math.max(toTs(alert.projected_stage3), last) + 200 * DAY : last + 200 * DAY;
   const data = [
-    ...marker.points.map((p) => ({ ts: toTs(p.date), value: p.value, fit: fitAt(toTs(p.date)) })),
-    { ts: end, value: undefined as number | undefined, fit: fitAt(end) },
+    ...marker.points.map((p) => ({ ts: toTs(p.date), value: p.value as number | undefined, fit: fitAt(toTs(p.date)) })),
+    { ts: end, value: undefined, fit: fitAt(end) },
   ];
   const values = data.flatMap((d) => [d.value, d.fit].filter((v): v is number => v !== undefined));
   const [lo, hi] = marker.range;
-  const yMin = Math.floor(Math.min(...values, lo ?? Infinity) * 0.9);
-  const yMax = Math.ceil(Math.max(...values, hi ?? -Infinity) * 1.05);
+  const yMin = Math.floor(Math.min(...values, lo ?? Infinity) * 0.85);
+  const yMax = Math.ceil(Math.max(...values, hi ?? -Infinity) * 1.06);
+  const allNormal = marker.points.every((p) => (lo === null || p.value >= lo) && (hi === null || p.value <= hi));
 
   return (
-    <ResponsiveContainer width="100%" height={340}>
-      <ComposedChart data={data} margin={{ top: 24, right: 24, bottom: 8, left: 0 }}>
-        <CartesianGrid stroke="#1f2a37" vertical={false} />
-        <ReferenceArea y1={lo ?? yMin} y2={hi ?? yMax} fill="#10b981" fillOpacity={0.08} />
-        {lo !== null && (
-          <ReferenceLine y={lo} stroke="#10b981" strokeDasharray="4 4" label={{ value: "seuil labo", fill: "#10b981", fontSize: 12, position: "insideBottomRight" }} />
-        )}
-        {hi !== null && <ReferenceLine y={hi} stroke="#10b981" strokeDasharray="4 4" />}
-        {alert && (
-          <ReferenceLine x={toTs(alert.first_detectable)} stroke="#f43f5e" strokeWidth={2} label={{ value: "Sentinel alerte", fill: "#f43f5e", fontSize: 13, position: "top" }} />
-        )}
-        <XAxis dataKey="ts" type="number" domain={["dataMin", "dataMax"]} tickFormatter={fmtYear} stroke="#64748b" scale="time" />
-        <YAxis domain={[yMin, yMax]} stroke="#64748b" width={48} />
-        <Tooltip
-          contentStyle={{ background: "#0f172a", border: "1px solid #334155" }}
-          labelFormatter={(ts) => new Date(Number(ts)).toLocaleDateString("fr-FR")}
-          formatter={(v) => Number(v).toFixed(1)}
-        />
-        <Line dataKey="fit" name="Votre trajectoire" stroke="#f43f5e" strokeDasharray="6 4" dot={false} strokeWidth={2} isAnimationActive={false} />
-        <Line dataKey="value" name="Bilan" stroke="#e2e8f0" strokeWidth={2} dot={{ r: 5, fill: "#10b981", stroke: "#10b981" }} connectNulls={false} />
-      </ComposedChart>
-    </ResponsiveContainer>
+    <div className="rise rounded-[28px] border border-line bg-paper/90 p-8 shadow-[0_30px_60px_-40px_rgba(60,40,20,0.35)] backdrop-blur">
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 className="font-serif text-2xl">{FRIENDLY_TITLES[name] ?? name}</h2>
+        <span className="text-sm text-muted">
+          {marker.points[0].date.slice(0, 4)} – {marker.points.at(-1)!.date.slice(0, 4)}
+        </span>
+      </div>
+      {allNormal && <p className="mt-1 text-muted">Chaque bilan, pris seul, était dans la norme.</p>}
+      <div className="mt-6 h-72">
+        <ResponsiveContainer width="100%" height="100%">
+          <ComposedChart data={data} margin={{ top: 28, right: 16, bottom: 0, left: 16 }}>
+            <defs>
+              <linearGradient id="trend" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#d9623b" stopOpacity={0.18} />
+                <stop offset="100%" stopColor="#d9623b" stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <ReferenceArea y1={lo ?? yMin} y2={hi ?? yMax} fill="#7f9c86" fillOpacity={0.12} />
+            {lo !== null && (
+              <ReferenceLine y={lo} stroke="#7f9c86" strokeDasharray="3 5" label={{ value: "limite du labo", fill: "#5d7a65", fontSize: 13, position: "insideBottomRight" }} />
+            )}
+            {alert && (
+              <ReferenceLine
+                x={toTs(alert.first_detectable)}
+                stroke="#d9623b"
+                strokeWidth={1.5}
+                label={{ value: "aiön l'aurait vu ici", fill: "#d9623b", fontSize: 13, position: "top" }}
+              />
+            )}
+            <XAxis dataKey="ts" type="number" scale="time" domain={[t0 - 150 * DAY, "dataMax"]} tickFormatter={(ts) => new Date(ts).getFullYear().toString()} stroke="#b8ad9e" tickLine={false} axisLine={false} fontSize={13} />
+            <YAxis domain={[yMin, yMax]} hide />
+            <Area dataKey="fit" stroke="#d9623b" strokeWidth={2.5} strokeDasharray="7 6" fill="url(#trend)" isAnimationActive animationDuration={1400} />
+            <Line dataKey="value" stroke="#1f1b16" strokeWidth={0} dot={{ r: 6, fill: "#1f1b16", stroke: "#fbf8f3", strokeWidth: 3 }} isAnimationActive={false} />
+          </ComposedChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
   );
 }
 
-function usePcmPlayer() {
+function LetterCard({ text, onClose }: { text: string; onClose: () => void }) {
+  return (
+    <div className="rise relative rounded-[4px] bg-white p-10 shadow-[0_40px_80px_-30px_rgba(60,40,20,0.45)] print:shadow-none">
+      <div className="mb-6 flex items-center justify-between">
+        <Wordmark />
+        <span className="text-xs uppercase tracking-[0.2em] text-muted">Pour votre médecin</span>
+      </div>
+      <pre className="whitespace-pre-wrap font-serif text-[15px] leading-relaxed text-ink">{text}</pre>
+      <div className="no-print mt-8 flex gap-3">
+        <button onClick={() => window.print()} className="rounded-full bg-ink px-6 py-3 text-paper transition hover:opacity-90">
+          Imprimer
+        </button>
+        <button onClick={onClose} className="rounded-full border border-line px-6 py-3 transition hover:bg-ivory">
+          Fermer
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function useVoiceAudio() {
   const ctxRef = useRef<AudioContext | null>(null);
+  const outRef = useRef<AnalyserNode | null>(null);
+  const micRef = useRef<AnalyserNode | null>(null);
   const nextRef = useRef(0);
-  const play = useCallback((buf: ArrayBuffer) => {
-    if (!ctxRef.current) ctxRef.current = new AudioContext({ sampleRate: PCM_SAMPLE_RATE });
-    const ctx = ctxRef.current;
-    const samples = PCM_FLOAT32 ? new Float32Array(buf) : Float32Array.from(new Int16Array(buf), (s) => s / 32768);
-    const audio = ctx.createBuffer(1, samples.length, PCM_SAMPLE_RATE);
-    audio.copyToChannel(samples, 0);
-    const src = ctx.createBufferSource();
-    src.buffer = audio;
-    src.connect(ctx.destination);
-    const at = Math.max(ctx.currentTime + 0.03, nextRef.current);
-    src.start(at);
-    nextRef.current = at + audio.duration;
+
+  const ctx = useCallback(() => {
+    if (!ctxRef.current) {
+      ctxRef.current = new AudioContext({ sampleRate: PCM_SAMPLE_RATE });
+      outRef.current = ctxRef.current.createAnalyser();
+      outRef.current.fftSize = 512;
+      outRef.current.connect(ctxRef.current.destination);
+    }
+    return ctxRef.current;
   }, []);
-  const unlock = useCallback(() => {
-    if (!ctxRef.current) ctxRef.current = new AudioContext({ sampleRate: PCM_SAMPLE_RATE });
-    ctxRef.current.resume();
+
+  const play = useCallback(
+    (buf: ArrayBuffer) => {
+      const c = ctx();
+      const samples = new Float32Array(buf);
+      const audio = c.createBuffer(1, samples.length, PCM_SAMPLE_RATE);
+      audio.copyToChannel(samples, 0);
+      const src = c.createBufferSource();
+      src.buffer = audio;
+      src.connect(outRef.current!);
+      const at = Math.max(c.currentTime + 0.03, nextRef.current);
+      src.start(at);
+      nextRef.current = at + audio.duration;
+    },
+    [ctx],
+  );
+
+  const attachMic = useCallback(
+    (stream: MediaStream | null) => {
+      if (!stream) {
+        micRef.current = null;
+        return;
+      }
+      const c = ctx();
+      micRef.current = c.createAnalyser();
+      micRef.current.fftSize = 512;
+      c.createMediaStreamSource(stream).connect(micRef.current);
+    },
+    [ctx],
+  );
+
+  const levels = useCallback(() => {
+    const rms = (node: AnalyserNode | null) => {
+      if (!node) return 0;
+      const data = new Float32Array(node.fftSize);
+      node.getFloatTimeDomainData(data);
+      return Math.sqrt(data.reduce((s, v) => s + v * v, 0) / data.length);
+    };
+    return { out: rms(outRef.current), mic: rms(micRef.current), speaking: !!ctxRef.current && ctxRef.current.currentTime < nextRef.current };
   }, []);
-  return { play, unlock };
+  const unlock = useCallback(() => ctx().resume(), [ctx]);
+  return { play, attachMic, levels, unlock };
 }
 
 export default function Home() {
   const [patientId, setPatientId] = useState<string | null>(null);
   const [patient, setPatient] = useState<Patient | null>(null);
   const [uploading, setUploading] = useState<string | null>(null);
-  const [focus, setFocus] = useState("egfr");
-  const [lines, setLines] = useState<Line[]>([]);
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [focus, setFocus] = useState<string | null>(null);
+  const [context, setContext] = useState<string[]>([]);
   const [letter, setLetter] = useState<string | null>(null);
-  const [recording, setRecording] = useState(false);
   const [connected, setConnected] = useState(false);
+  const [recording, setRecording] = useState(false);
   const [thinking, setThinking] = useState(false);
-  const [latency, setLatency] = useState<number | null>(null);
+  const [orbState, setOrbState] = useState<OrbState>("idle");
+  const orbRef = useRef<HTMLDivElement | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
-  const { play, unlock } = usePcmPlayer();
+  const { play, attachMic, levels, unlock } = useVoiceAudio();
 
   const refresh = useCallback(() => {
     if (patientId) fetch(`${API}/patients/${patientId}`).then((r) => r.json()).then(setPatient);
   }, [patientId]);
   useEffect(refresh, [refresh]);
 
+  useEffect(() => {
+    let frame = 0;
+    const tick = () => {
+      const { out, mic, speaking } = levels();
+      const state: OrbState = recording ? "listening" : speaking ? "speaking" : thinking ? "thinking" : "idle";
+      setOrbState((prev) => (prev === state ? prev : state));
+      orbRef.current?.style.setProperty("--level", Math.min(1, (recording ? mic : out) * 6).toFixed(3));
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [levels, recording, thinking]);
+
   const upload = async (files: FileList | null) => {
     if (!files?.length) return;
-    setUploading(`Lecture de ${files.length} bilans…`);
+    setUploading(`aiön lit vos ${files.length} bilans…`);
     const form = new FormData();
     Array.from(files).forEach((f) => form.append("files", f));
     const res = await fetch(`${API}/upload`, { method: "POST", body: form });
-    if (!res.ok) return setUploading("Lecture impossible — utilisez le dossier de démo.");
-    const data = await res.json();
+    if (!res.ok) return setUploading("Je n'ai pas réussi à lire ces documents.");
     setUploading(null);
-    setPatientId(data.patient_id);
+    setPatientId((await res.json()).patient_id);
   };
 
   const appendAgent = (text: string) =>
-    setLines((prev) => {
+    setTurns((prev) => {
       const last = prev.at(-1);
       if (last?.role === "agent") return [...prev.slice(0, -1), { role: "agent", text: last.text + text }];
       return [...prev, { role: "agent", text }];
     });
 
   const start = async () => {
-    unlock();
+    await unlock();
     await fetch(`${API}/patients/${patientId}/reset`, { method: "POST" });
-    refresh();
-    setLines([]);
+    setTurns([]);
+    setContext([]);
     setLetter(null);
+    setFocus(null);
     const ws = new WebSocket(`${API.replace("http", "ws")}/voice/${patientId}`);
     ws.binaryType = "arraybuffer";
     ws.onopen = () => {
@@ -186,176 +255,156 @@ export default function Home() {
       if (e.data instanceof ArrayBuffer) return play(e.data);
       const msg = JSON.parse(e.data);
       if (msg.type === "text") appendAgent(msg.text);
-      if (msg.type === "transcript") setLines((p) => [...p, { role: "user", text: msg.text }]);
+      if (msg.type === "transcript") setTurns((p) => [...p, { role: "user", text: msg.text }]);
       if (msg.type === "focus") setFocus(msg.marker);
-      if (msg.type === "context") refresh();
+      if (msg.type === "context") setContext((c) => (c.includes(msg.factor) ? c : [...c, msg.factor]));
       if (msg.type === "letter") setLetter(msg.text);
-      if (msg.type === "latency") setLatency(msg.first_audio_ms);
       if (msg.type === "latency" || msg.type === "turn_end") setThinking(false);
     };
     wsRef.current = ws;
   };
 
-  const startTalking = async () => {
-    if (!connected || recording) return;
+  const startTalking = useCallback(async () => {
+    if (!connected || recorderRef.current) return;
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    attachMic(stream);
     const recorder = new MediaRecorder(stream, { mimeType: "audio/webm" });
     const chunks: Blob[] = [];
     recorder.ondataavailable = (e) => chunks.push(e.data);
     recorder.onstop = async () => {
       stream.getTracks().forEach((t) => t.stop());
+      attachMic(null);
       setThinking(true);
       wsRef.current?.send(await new Blob(chunks, { type: "audio/webm" }).arrayBuffer());
     };
     recorder.start();
     recorderRef.current = recorder;
     setRecording(true);
-  };
-  const stopTalking = () => {
+  }, [connected, attachMic]);
+
+  const stopTalking = useCallback(() => {
     recorderRef.current?.stop();
+    recorderRef.current = null;
     setRecording(false);
-  };
+  }, []);
 
   useEffect(() => {
-    const down = (e: KeyboardEvent) => e.code === "Space" && !e.repeat && (e.preventDefault(), startTalking());
-    const up = (e: KeyboardEvent) => e.code === "Space" && stopTalking();
+    const down = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || e.repeat) return;
+      e.preventDefault();
+      startTalking();
+    };
+    const up = (e: KeyboardEvent) => {
+      if (e.code === "Space") stopTalking();
+    };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
     return () => {
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
     };
-  });
+  }, [startTalking, stopTalking]);
 
   if (!patientId || !patient)
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center bg-slate-950 px-8 text-slate-100">
-        <h1 className="text-4xl font-semibold tracking-tight">
-          Sentinel <span className="text-rose-400">●</span>
-        </h1>
-        <p className="mt-3 max-w-xl text-center text-slate-400">
-          Vos anciennes prises de sang contiennent déjà des signaux que personne n&apos;a lus ensemble.
-        </p>
+      <main className="relative z-10 flex min-h-screen flex-col items-center justify-center px-8">
+        <div className="rise text-center">
+          <Wordmark size="text-[9rem] leading-none" />
+          <p className="mt-6 font-serif text-2xl font-light text-muted">Vos anciennes prises de sang ont des choses à vous dire.</p>
+        </div>
         <label
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
             e.preventDefault();
             upload(e.dataTransfer.files);
           }}
-          className="mt-10 flex w-full max-w-xl cursor-pointer flex-col items-center rounded-3xl border-2 border-dashed border-slate-700 bg-slate-900/60 px-10 py-16 transition hover:border-rose-400"
+          className="rise mt-14 flex w-full max-w-lg cursor-pointer items-center justify-center gap-4 rounded-full border border-line bg-paper/80 px-10 py-6 text-lg shadow-[0_20px_50px_-30px_rgba(60,40,20,0.4)] transition hover:-translate-y-0.5 hover:border-ember/50"
+          style={{ animationDelay: "150ms" }}
         >
-          <span className="text-lg">{uploading ?? "Déposez vos bilans sanguins (PDF)"}</span>
-          <span className="mt-2 text-sm text-slate-500">Tous laboratoires, toutes unités, toutes années</span>
+          <span className="h-3 w-3 rounded-full bg-ember" />
+          {uploading ?? "Déposez vos bilans ici"}
           <input type="file" accept="application/pdf" multiple className="hidden" onChange={(e) => upload(e.target.files)} />
         </label>
-        <button onClick={() => setPatientId(DEMO_PATIENT)} className="mt-6 text-sm text-slate-500 underline-offset-4 hover:underline">
-          Utiliser le dossier de démonstration
+        <button onClick={() => setPatientId(DEMO_PATIENT)} className="mt-6 text-sm text-muted underline-offset-4 hover:underline">
+          ou découvrir avec le dossier de Claire
         </button>
       </main>
     );
 
-  const alerts = patient.overview.alertes;
-  const marker = patient.markers[focus];
-  const focusAlert = alerts.find((a) => (focus === "egfr" || focus === "creatinine") && a.radar === "rein");
-  const allNormal = marker.points.every(
-    (p) => (marker.range[0] === null || p.value >= marker.range[0]) && (marker.range[1] === null || p.value <= marker.range[1]),
-  );
+  const alert = patient.overview.alertes.find((a) => a.radar === "rein" && (focus === "egfr" || focus === "creatinine")) ?? patient.overview.alertes[0];
+  const lastAgent = [...turns].reverse().find((t) => t.role === "agent");
+  const lastUser = turns.at(-1)?.role === "user" ? turns.at(-1) : null;
+  const showCards = !!(focus && patient.markers[focus]) || !!letter;
 
   return (
-    <main className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="flex items-center justify-between border-b border-slate-800 px-8 py-5">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Sentinel <span className="text-rose-400">●</span>
-          </h1>
-          <p className="text-sm text-slate-400">Le radar vocal des maladies silencieuses</p>
-        </div>
-        <div className="text-right text-sm text-slate-400">
-          <div className="text-slate-200">Patiente de {patient.overview.age_actuel} ans</div>
-          {patient.overview.nb_bilans} bilans · {patient.overview.premier_bilan.slice(0, 4)}–{patient.overview.dernier_bilan.slice(0, 4)}
-        </div>
+    <main className="relative z-10 min-h-screen">
+      <header className="flex items-center justify-between px-10 py-7">
+        <Wordmark />
+        <span className="text-sm text-muted">
+          {patient.overview.nb_bilans} bilans · {patient.overview.premier_bilan.slice(0, 4)} – {patient.overview.dernier_bilan.slice(0, 4)}
+        </span>
       </header>
 
-      <div className="grid grid-cols-1 gap-6 p-8 lg:grid-cols-3">
-        <section className="lg:col-span-2 space-y-6">
-          <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
-            <div className="mb-2 flex items-baseline justify-between">
-              <h2 className="text-lg font-medium">{MARKER_TITLES[focus] ?? focus}</h2>
-              {allNormal && (
-                <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-xs text-emerald-400">
-                  Tous les bilans « normaux » pour le labo
-                </span>
-              )}
-            </div>
-            <TrajectoryChart name={focus} marker={marker} alert={focusAlert} />
-            {focusAlert && (
-              <p className="mt-3 text-sm text-slate-300">
-                <span className="font-medium text-rose-400">Signal faible détecté en {focusAlert.first_detectable.slice(0, 4)}</span>
-                {focusAlert.projected_stage3 && <> · passage sous le seuil projeté en {focusAlert.projected_stage3.slice(0, 7)}</>}
-                {" · "}
-                {focusAlert.reason}
-              </p>
+      <div className={`mx-auto grid max-w-7xl gap-12 px-10 pb-16 transition-all duration-700 ${showCards ? "lg:grid-cols-[1fr_1.1fr]" : "grid-cols-1"}`}>
+        <section className="flex flex-col items-center pt-6 text-center">
+          <div ref={orbRef} className="orb" data-state={orbState} />
+
+          <div className="mt-14 min-h-[9rem] max-w-xl">
+            {!connected && !turns.length ? (
+              <p className="font-serif text-3xl font-light leading-snug">J&apos;ai vos {patient.overview.nb_bilans} bilans. On en parle ?</p>
+            ) : (
+              <>
+                {lastUser && <p className="mb-4 text-lg italic text-muted">« {lastUser.text} »</p>}
+                {lastAgent && !lastUser && (
+                  <p key={turns.length} className="rise font-serif text-[1.7rem] font-light leading-snug">
+                    {lastAgent.text}
+                  </p>
+                )}
+              </>
             )}
           </div>
 
-          <div className="grid grid-cols-3 gap-4">
-            {RADARS.map((r) => {
-              const a = alerts.find((x) => x.radar === r.key);
-              const tone = !a ? "border-slate-800 text-slate-400" : a.severity === "forte" ? "border-rose-500/60 text-rose-300" : "border-amber-500/60 text-amber-300";
-              return (
-                <div key={r.key} className={`rounded-2xl border bg-slate-900/60 p-4 ${tone}`}>
-                  <div className="text-xs uppercase tracking-wider text-slate-500">{r.label}</div>
-                  <div className="mt-1 font-medium">{r.disease}</div>
-                  <div className="mt-2 text-sm">{a ? `Alerte ${a.severity}` : "Rien à signaler"}</div>
-                  {a?.context_effect && <div className="mt-2 text-xs text-slate-400">{a.context_effect}</div>}
-                </div>
-              );
-            })}
+          {context.length > 0 && (
+            <div className="mt-6 flex flex-wrap justify-center gap-2">
+              {context.map((c) => (
+                <span key={c} className="rise rounded-full border border-line bg-paper px-4 py-1.5 text-sm text-muted">
+                  {CONTEXT_CHIPS[c] ?? c}
+                </span>
+              ))}
+            </div>
+          )}
+
+          <div className="no-print mt-10">
+            {!connected ? (
+              <button onClick={start} className="rounded-full bg-ink px-10 py-5 text-lg text-paper shadow-[0_20px_40px_-20px_rgba(31,27,22,0.6)] transition hover:-translate-y-0.5">
+                Commencer la conversation
+              </button>
+            ) : (
+              <button
+                onMouseDown={startTalking}
+                onMouseUp={stopTalking}
+                onMouseLeave={() => recording && stopTalking()}
+                onTouchStart={startTalking}
+                onTouchEnd={stopTalking}
+                className={`rounded-full px-10 py-5 text-lg transition ${recording ? "scale-105 bg-sage text-white" : "border border-line bg-paper hover:border-ink/30"}`}
+              >
+                {recording ? "Je vous écoute…" : "Maintenir pour parler"}
+              </button>
+            )}
+            <p className="mt-4 h-5 text-sm text-muted">{connected ? STATUS[orbState] : ""}</p>
           </div>
         </section>
 
-        <aside className="flex flex-col rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-medium">Consultation vocale</h2>
-            {latency !== null && <span className="text-xs text-slate-500">1er son : {(latency / 1000).toFixed(1)} s</span>}
-          </div>
-          <div className="flex-1 space-y-3 overflow-y-auto pr-1" style={{ maxHeight: 460 }}>
-            {lines.map((l, i) => (
-              <div key={i} className={`rounded-xl px-4 py-3 text-sm leading-relaxed ${l.role === "agent" ? "bg-slate-800/80" : "ml-8 bg-rose-500/15 text-rose-100"}`}>
-                {l.text}
-              </div>
-            ))}
-            {thinking && <div className="text-sm text-slate-500">Sentinel réfléchit…</div>}
-          </div>
-          {!connected ? (
-            <button onClick={start} className="mt-6 rounded-full bg-rose-500 py-4 font-medium text-white transition hover:bg-rose-400">
-              Démarrer la consultation
-            </button>
-          ) : (
-            <button
-              onMouseDown={startTalking}
-              onMouseUp={stopTalking}
-              onMouseLeave={() => recording && stopTalking()}
-              className={`mt-6 rounded-full py-4 font-medium transition ${recording ? "scale-105 bg-rose-500 text-white" : "bg-slate-100 text-slate-900 hover:bg-white"}`}
-            >
-              {recording ? "Je vous écoute…" : "Maintenir pour parler (ou espace)"}
-            </button>
-          )}
-        </aside>
+        {showCards && (
+          <section className="space-y-8 pt-2">
+            {letter ? (
+              <LetterCard text={letter} onClose={() => setLetter(null)} />
+            ) : (
+              focus && patient.markers[focus] && <TrajectoryCard name={focus} marker={patient.markers[focus]} alert={alert} />
+            )}
+          </section>
+        )}
       </div>
-
-      {letter && (
-        <div className="fixed inset-0 z-10 flex items-center justify-center bg-black/70 p-8" onClick={() => setLetter(null)}>
-          <div className="max-w-2xl rounded-2xl bg-white p-10 text-slate-900 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <h3 className="mb-6 text-xl font-semibold">Lettre pour votre médecin traitant</h3>
-            <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed">{letter}</pre>
-            <div className="mt-8 flex gap-3">
-              <button onClick={() => window.print()} className="rounded-full bg-slate-900 px-6 py-2 text-white">Imprimer / PDF</button>
-              <button onClick={() => setLetter(null)} className="rounded-full border border-slate-300 px-6 py-2">Fermer</button>
-            </div>
-          </div>
-        </div>
-      )}
     </main>
   );
 }

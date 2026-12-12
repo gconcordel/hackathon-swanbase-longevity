@@ -119,7 +119,7 @@ def generate_letter(session: PatientSession) -> dict:
         "",
         "Docteur,",
         "",
-        f"Sentinel a analysé {overview['nb_bilans']} bilans biologiques de votre patient(e) "
+        f"aiön a analysé {overview['nb_bilans']} bilans biologiques de votre patient(e) "
         f"({overview['premier_bilan'][:4]}–{overview['dernier_bilan'][:4]}), en comparant chaque marqueur "
         "à sa propre trajectoire plutôt qu'aux seules normes de laboratoire.",
         "",
@@ -138,7 +138,7 @@ def generate_letter(session: PatientSession) -> dict:
         "Ces éléments sont des signaux de dépistage, pas un diagnostic. Ils sont transmis pour votre appréciation clinique.",
         "",
         "Bien confraternellement,",
-        "Sentinel — synthèse générée à la demande du patient",
+        "aiön — synthèse générée à la demande du patient",
     ]
     letter = "\n".join(lines)
     session.events.append({"type": "letter", "text": letter})

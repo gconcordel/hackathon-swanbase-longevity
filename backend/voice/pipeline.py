@@ -62,6 +62,7 @@ class SpeechStream:
             pass
 
     async def say(self, text: str):
+        text = text.replace("aiön", "aïone").replace("Aiön", "Aïone")
         charge(len(text) * TTS_USD_PER_CHAR)
         await self.ws.send(json.dumps({"type": "input_text.append", "text": text}))
 

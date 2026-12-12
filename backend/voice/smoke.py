@@ -23,7 +23,7 @@ async def check_tts():
 
     async with SpeechStream(collect) as speech:
         info = speech.session_info
-        await speech.say("Bonjour, je suis Sentinel. J'ai lu vos huit bilans depuis 2018.")
+        await speech.say("Bonjour, je suis aiön. J'ai lu vos huit bilans depuis 2018.")
         await speech.flush()
     pcm = b"".join(chunks)
     as_f32 = np.frombuffer(pcm[: len(pcm) // 4 * 4], dtype="<f4")
