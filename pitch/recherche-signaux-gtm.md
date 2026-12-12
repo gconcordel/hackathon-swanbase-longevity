@@ -99,7 +99,10 @@ Lu le 12/12/2026. [TC] = chiffre lu dans le texte complet ; [P] = poster ou supp
 - Mundt 2012 : par téléphone (8 kHz), le temps de pause baisse chez les déprimés qui répondent au traitement, pas chez les autres [TC]. C'est la meilleure preuve de suivi d'une même personne par téléphone.
 - Aucune étude ne montre encore un suivi vocal à domicile qui détecte le déclin avant le diagnostic : la valeur d'aiön est de construire ce jeu de données, avec les bilans Zoï comme vérité terrain.
 
-### GTM : 5 canaux classés
+### ⚠️ Révision (12/12, 14h15) : qui paie quoi
+Le CCAS paie le lien social et la sécurité pendant les alertes, **jamais un repérage cognitif** : ce n'est pas sa mission, c'est une finalité médicale, et les personnes du registre y sont inscrites d'office (mesurer leur mémoire sans consentement explicite = problème CNIL). Le tableau ci-dessous vaut donc pour le **module isolement / chute**. Pour le **suivi cognitif**, il n'y a pas de payeur direct en France aujourd'hui (traitements non remboursés) : familles (inTouch prouve ~30 €/mois), cliniques de prévention comme Zoï (référence + validation), puis pharma pour le recrutement dans les essais (à vérifier). Pitch : « Entre deux bilans Zoï, aiön appelle. On commence par les familles et les cliniques de prévention ; l'argent public viendra pour le volet isolement. »
+
+### GTM : 5 canaux classés (module isolement / chute)
 | # | Canal | Pourquoi | Qui signe / combien | Premier pas |
 |---|---|---|---|---|
 | 1 | **CCAS (registre canicule et grand froid)** | Décret du 04/07/2026 : inscription automatique des bénéficiaires de l'APA, de la PCH et des caisses de retraite, objectif ×4 d'ici 2027 [lu] ; 96 % des CCAS font des chaînes d'appels [lu] ; Grenoble appelle par automate depuis 2018 [lu] | Directeur du CCAS ou adjoint aux seniors ; Alençon : accord-cadre « téléassistance et convivialité » plafonné à 50 000 € HT par an [lu] | Pilote « grand froid » sur 100 inscrits avec Niort ou Grenoble |
