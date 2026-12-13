@@ -8,7 +8,7 @@
 
 ## The problem
 
-In France, around 300,000 people over 75 live alone in rural areas with no family nearby. When their memory, mood or balance starts to slip, nobody notices until the fall or the late diagnosis. Two out of three people with Alzheimer's are never diagnosed.
+In France, 2.5 million people aged 60+ feel lonely every day or almost ([Petits Frères des Pauvres, 2025](https://www.petitsfreresdespauvres.fr/wp-content/uploads/2025/09/SYNTHESE-BAROMETRE-10_BD.pdf)). When their memory, mood or balance starts to slip, nobody notices until the fall or the late diagnosis. Only about a third of the ~1.4 million people living with Alzheimer's or a related disease are diagnosed ([Fondation Recherche Alzheimer / BVA, 2025](https://alzheimer-recherche.org/wp-content/uploads/2025/10/Etude-Diagnostic-et-Aidants-Maladie-dAlzheimer-apparentees-2025-V2.pdf)).
 
 ## What aiön does
 
@@ -74,7 +74,7 @@ After the call: a plain-language summary, a ready-to-send text message to his da
 | GP report | reportlab, server-side PDF |
 | Built with | Claude Code and Codex |
 
-**Measured:** first audio ≈ 1 s after transcription, full turn 3-5 s, gap between Clara's sentences cut from 1.5 s to 0.3 s. Total Mistral spend for the whole hackathon: about $1.20, with a hard spending cap in code (`backend/budget.py`).
+**Latency work:** streaming text into the TTS instead of flushing after each sentence removed the long silences between Clara's sentences. Total Mistral spend for the whole hackathon stayed under $2, with a hard spending cap in code (`backend/budget.py`).
 
 ## Run it locally (live call with your mic)
 
@@ -112,4 +112,4 @@ pitch/             technical write-up, research & GTM notes, medical review (Fre
 
 ## Team
 
-TEAM_TBD
+Built by a team of 3 at the Swanbase Longevity Hackathon.
