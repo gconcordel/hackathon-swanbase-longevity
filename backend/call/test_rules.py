@@ -45,7 +45,7 @@ def test_soft_frame():
     assert "Ne lance pas encore un domaine" in directive(call_at(0), "court", MAX_TURNS)
     text = directive(call_at(3), "reponse", MAX_TURNS)
     assert all(d["label"] in text for d in DOMAINS.values()) and "angle le plus indirect" in text
-    assert DOMAINS["falls"]["angles"][0] in text and "seulement ensuite" in text
+    assert DOMAINS["falls"]["angles"][0] in text and "ensuite, " + DOMAINS["falls"]["angles"][1] in text
 
 
 def test_refusal_is_respected():
