@@ -1,38 +1,115 @@
-# aiön — la voix qui lit vos anciennes prises de sang
+# aiön: a phone call that notices when something changes
 
-Hackathon Swanbase Longévité.
+**Swanbase Longevity Hackathon, December 2026.** Built in a weekend by a team of 3.
 
-9 malades rénaux chroniques sur 10 ne le savent pas. Le signal est pourtant déjà dans leurs prises de sang :
-une fonction rénale (eGFR) qui baisse lentement, bilan après bilan, en restant « dans la norme ».
-aiön lit l'historique de vos bilans, détecte les dérives par rapport à **votre** trajectoire,
-vous pose à voix haute les questions de contexte qui manquent au labo, et vous remet une lettre prête pour votre médecin.
+**[Try the demo](https://gconcordel.github.io/hackathon-swanbase-longevity/)** (pre-recorded call, plays in the browser, nothing to install) · **[Watch the 2-minute video](docs/demo.mp4)**
 
-## Stack
-- **Détection** : formules cliniques (CKD-EPI 2021, FIB-4, TyG) + pente robuste (Theil-Sen) + CUSUM — Python
-- **Raisonnement** : Mistral Large avec appels d'outils (le LLM explique, il ne calcule pas)
-- **Lecture des bilans** : Mistral OCR + extraction JSON stricte, conversion d'unités en Python
-- **Voix** : Mistral Voxtral (STT + TTS streaming), push-to-talk
-- **100 % Mistral** côté app : stack française, plafond de dépense codé en dur (`backend/budget.py`)
-- **Construit avec** Claude Code (orchestration, conception) et Codex (calculs, eval)
-- **App** : FastAPI + Next.js
+![aiön demo](docs/demo.gif)
 
-## Lancer
-```bash
-cp .env.example .env   # MISTRAL_API_KEY
-uv sync
-uv run python -m backend.eval.run_eval
-uv run uvicorn backend.api:app --reload
-cd frontend && npm install && npm run dev
+## The problem
+
+In France, around 300,000 people over 75 live alone in rural areas with no family nearby. When their memory, mood or balance starts to slip, nobody notices until the fall or the late diagnosis. Two out of three people with Alzheimer's are never diagnosed.
+
+## What aiön does
+
+**Clara**, a voice agent, calls the person twice a week. For Robert, 78, it is a warm chat about his tulips, his grandson's rugby match, the market with his neighbour.
+
+For us, every call is **a measurement**. While they talk, aiön tracks 7 weak signals across 3 domains and compares each one to **Robert's own baseline**, not to a population average:
+
+| Domain | Signal | How it is measured |
+|---|---|---|
+| Memory & language | Pauses while speaking | **Acoustic**: silences > 250 ms inside an answer, measured in the browser on the raw mic signal |
+| | Vocabulary richness | **Computed**: type-token ratio vs. his baseline |
+| | Recall of the previous call | Clara asks about something he told her last time, without giving details; the LLM labels the answer remembered / vague / forgotten |
+| Mood & social ties | Expressed mood | LLM-extracted from what he says (words, not voice tone: emotion recognition is high-risk under the EU AI Act) |
+| | People mentioned | LLM-extracted list of people seen or called this week |
+| Mobility & frailty | Outings this week | LLM-extracted from the story |
+| | Falls or dizziness | Always asked directly before the call ends |
+
+When several signals drift **together**, aiön alerts a human: the family, the GP, or the remote-care call centre. **aiön makes no diagnosis.**
+
+After the call: a plain-language summary, a ready-to-send text message to his daughter, a **PDF report for the GP** (with sparklines and the personal normal range), and a one-click appointment booking.
+
+## How one turn of conversation works
+
+```
+ Robert speaks
+     │
+     ▼
+ [Browser]  end-of-speech detection (VAD) + pause measurement
+     │
+     ▼
+ [Server]   transcription (Voxtral)
+     │
+     ├────────────────────────────────┐   in parallel
+     ▼                                ▼
+ [Deterministic rules]              [Extraction] Mistral, strict JSON schema:
+ distress? refusal? not heard?      mood, people, outings, recall, falls,
+ end of call? → instruction         topics covered
+     │                                │
+     ▼                                ▼
+ [Mistral]  Clara's reply,          [Scoring] metrics vs. personal baseline
+ streamed token by token              │
+     │                                ▼
+     ▼                              [Dashboard] cards light up,
+ [Gradium]  streaming TTS            sparklines zoom on the last 3 weeks
+     │
+     ▼
+ Clara answers (first audio ≈ 1 s after transcription)
 ```
 
-## Résultats (eval sur cohorte synthétique calibrée NHANES)
-Jeu de test (patients jamais vus pendant le réglage des seuils) :
+**Why a rule layer on top of the LLM?** Everything safety-related (distress, falls, refusal, one question per turn, end of call) has to be predictable and testable, so it is plain Python with its own unit tests (`backend/call/rules.py`). The LLM does what it is good at: natural conversation.
 
-| Radar | Précision | Rappel | Avance médiane |
-|---|---|---|---|
-| Reins (aiön) | 0,82 | 0,94 | 2,4 ans |
-| Reins (lecture classique < 60) | 0,86 | 0,53 | −0,4 an |
-| Foie | 1,00 | 0,94 | — |
-| Glycémie | 1,00 | 0,92 | — |
+**Personal baseline (n-of-1).** The first 12 data points define Robert's normal range. A drift is flagged only after two consecutive points outside it, so one bad day triggers nothing.
 
-Cohorte synthétique : ces chiffres valident la méthode, pas une performance clinique.
+## Stack
+
+| Layer | Tech |
+|---|---|
+| Frontend | Next.js 16, React 19, Tailwind 4, canvas orb (720 points reacting to voice level) |
+| Backend | Python, FastAPI, one WebSocket per call |
+| Speech-to-text | Voxtral (Mistral) |
+| LLM | `mistral-small` during the call (latency), `mistral-medium` for summaries |
+| Text-to-speech | Gradium, streaming French voice |
+| GP report | reportlab, server-side PDF |
+| Built with | Claude Code and Codex |
+
+**Measured:** first audio ≈ 1 s after transcription, full turn 3-5 s, gap between Clara's sentences cut from 1.5 s to 0.3 s. Total Mistral spend for the whole hackathon: about $1.20, with a hard spending cap in code (`backend/budget.py`).
+
+## Run it locally (live call with your mic)
+
+```bash
+cp .env.example .env        # MISTRAL_API_KEY, GRADIUM_API_KEY
+uv sync
+uv run uvicorn backend.api:app --port 8000 --reload --reload-dir backend
+cd frontend && npm install && npm run dev    # http://localhost:3000
+```
+
+Tests: `uv run --with pytest python -m pytest backend` (safety rules + signal maths, 9 tests)
+
+Static build (recorded demo only, as deployed on GitHub Pages):
+```bash
+cd frontend && NEXT_PUBLIC_STATIC=1 npx next build    # output in frontend/out
+```
+
+## Repo map
+
+```
+backend/call/      conversation agent, safety rules, person profile (profiles/robert.json)
+backend/voice/     Voxtral + Gradium pipeline, demo audio rendering
+backend/report.py  GP PDF report
+frontend/app/      call screen, signals dashboard, analytics, post-call actions
+pitch/             technical write-up, research & GTM notes, medical review (French)
+```
+
+`backend/signals`, `backend/ingest` and `backend/eval` come from our first idea, **Sentinel**, which read years of blood tests to catch silent kidney, liver and glucose drift (Mistral OCR, CKD-EPI 2021, Theil-Sen slopes, CUSUM). We pivoted to voice because the channel (a call) is also the intervention (social contact). The `/bilans` page still runs it.
+
+## Honest limits
+
+- Robert and his 12-week history are **synthetic**. No real health data was used.
+- **No clinical validation**: we quote no accuracy figure for aiön; the science comes from published literature (sources in `pitch/sources.md`).
+- Next steps: real phone calls (Twilio), standardised micro-tasks inside each call (verbal fluency, 3-item recall), false-alarm rate tuned by simulation, then a 200-500 senior pilot with a remote-care operator.
+
+## Team
+
+TEAM_TBD
