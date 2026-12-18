@@ -2,7 +2,7 @@
 
 **Swanbase Longevity Hackathon, December 2026.** Built in a weekend by a team of 3.
 
-**[Try the demo](https://gconcordel.github.io/hackathon-swanbase-longevity/)** (pre-recorded call, plays in the browser, nothing to install, EN / FR switch in the top bar) · **[Watch the 2-minute video](docs/demo.mp4)** ([French version](docs/demo-fr.mp4))
+**[Try the demo](https://gconcordel.github.io/hackathon-swanbase-longevity/)** (pre-recorded call, plays in the browser, nothing to install, EN / FR switch in the top bar) · **[Watch the 1-minute video](docs/demo.mp4)** ([full walkthrough in French](docs/demo-fr.mp4))
 
 ![aiön demo](docs/demo.gif)
 
@@ -55,7 +55,7 @@ After the call: a plain-language summary, a ready-to-send text message to his da
  [Gradium]  streaming TTS            sparklines zoom on the last 3 weeks
      │
      ▼
- Clara answers (first audio ≈ 1 s after transcription)
+ Clara answers
 ```
 
 **Why a rule layer on top of the LLM?** Everything safety-related (distress, falls, refusal, one question per turn, end of call) has to be predictable and testable, so it is plain Python with its own unit tests (`backend/call/rules.py`). The LLM does what it is good at: natural conversation.
@@ -68,10 +68,11 @@ After the call: a plain-language summary, a ready-to-send text message to his da
 |---|---|
 | Frontend | Next.js 16, React 19, Tailwind 4, canvas orb (720 points reacting to voice level) |
 | Backend | Python, FastAPI, one WebSocket per call |
-| Speech-to-text | Voxtral (Mistral) |
-| LLM | `mistral-small` during the call (latency), `mistral-medium` for summaries |
+| Speech-to-text | Voxtral Mini Transcribe (`voxtral-mini-transcribe-3`) |
+| LLM | `mistral-small` for the conversation (streamed) and the signal extraction (strict JSON schema); the post-call summary is templated |
 | Text-to-speech | Gradium, streaming voices (Tiphaine in French, Laurel in English) |
 | GP report | reportlab, server-side PDF |
+| Demo video | Remotion (`video/`), edited from a screen capture of the app |
 | Built with | Claude Code and Codex |
 
 **Latency work:** streaming text into the TTS instead of flushing after each sentence removed the long silences between Clara's sentences. Total Mistral spend for the whole hackathon stayed under $2, with a hard spending cap in code (`backend/budget.py`).
@@ -115,3 +116,7 @@ pitch/             technical write-up, research & GTM notes, medical review
 ## Team
 
 Built by a team of 3 at the Swanbase Longevity Hackathon.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
