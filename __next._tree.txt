@@ -1,4 +1,4 @@
-:HL["/hackathon-swanbase-longevity/_next/static/chunks/3e0-zcgj_j536.css","style"]
+:HL["/hackathon-swanbase-longevity/_next/static/chunks/19s4-4xjem60h.css","style"]
 :HL["/hackathon-swanbase-longevity/_next/static/media/2a3e44265d7f5de2-s.p.1x91zzl1cuowk.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/hackathon-swanbase-longevity/_next/static/media/48eea41d8317494f-s.p.0wiir8udbzjvx.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/hackathon-swanbase-longevity/_next/static/media/4f1208595d1bf7cb-s.p.12300bye02fof.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
@@ -6,4 +6,4 @@
 :HL["/hackathon-swanbase-longevity/_next/static/media/9f5be66613d9c872-s.p.27korwsf9c79u.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/hackathon-swanbase-longevity/_next/static/media/c1b11b726b36a5e5-s.p.2rixgazldzomk.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 1:[["children",{"s":"__PAGE__","h":160}]]
-0:{"b":"jfAB0saFEsxtGFQliL971","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"6Y-b0LnL69rhK3oB1Qzxn","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
