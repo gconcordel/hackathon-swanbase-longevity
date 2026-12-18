@@ -8,12 +8,12 @@ const mono = IBM_Plex_Mono({ variable: "--font-mono", subsets: ["latin"], weight
 
 export const metadata: Metadata = {
   title: "aiön",
-  description: "La voix qui lit vos anciennes prises de sang",
+  description: "A voice agent that calls isolated seniors twice a week and notices what changes.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="fr" className={`${serif.variable} ${sans.variable} ${mono.variable} h-full antialiased`}>
+    <html lang="en" className={`${serif.variable} ${sans.variable} ${mono.variable} h-full antialiased`}>
       <body className="min-h-full">{children}</body>
     </html>
   );

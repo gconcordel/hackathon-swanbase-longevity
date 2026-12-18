@@ -2,6 +2,7 @@
 import asyncio
 import json
 import re
+import sys
 import wave
 from pathlib import Path
 
@@ -9,11 +10,15 @@ import numpy as np
 
 from backend.voice.pipeline import GradiumSpeech
 
-VOICES = {"aion": "0fvH6XAKvA748v2v", "user": "BctsnneN8cVmcLdd"}  # Tiphaine, Thaumaste (older male)
+LANG = sys.argv[1] if len(sys.argv) > 1 else "fr"
+VOICES = {
+    "fr": {"aion": "0fvH6XAKvA748v2v", "user": "BctsnneN8cVmcLdd"},  # Tiphaine, Thaumaste (older male)
+    "en": {"aion": "4E45q0XDPBKgotfA", "user": "u77Bcrhm1hCZx3eH"},  # Laurel, Thaumas (English counterpart of Thaumaste)
+}[LANG]
 SESSIONS = asyncio.Semaphore(2)  # Gradium free plan: 2 concurrent TTS sessions
 FRONT = Path(__file__).resolve().parents[2] / "frontend"
-SCRIPT = FRONT / "app" / "demo-script.json"
-OUT = FRONT / "public" / "demo"
+SCRIPT = FRONT / "app" / ("demo-script.json" if LANG == "fr" else f"demo-script.{LANG}.json")
+OUT = FRONT / "public" / "demo" / ("" if LANG == "fr" else LANG)
 
 
 PAUSES_MS = {1: [1100], 3: [1500, 2100], 5: [1600], 7: [800, 2300], 9: [1700]}  # Robert's hesitations, inserted as real silence

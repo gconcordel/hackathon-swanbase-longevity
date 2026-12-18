@@ -1,0 +1,110 @@
+[
+  {
+    "who": "aion",
+    "text": "Hello Robert, it's Clara! I hope I'm not catching you in the middle of your gardening?",
+    "ms": 4176
+  },
+  {
+    "who": "user",
+    "text": "Oh… no, no. Hello. I'm fine, I'm fine.",
+    "reveals": [
+      "tone"
+    ],
+    "pauses_ms": [
+      1100
+    ],
+    "ms": 4249
+  },
+  {
+    "who": "aion",
+    "text": "It froze all night here. I was thinking of your tulips, did they make it through?",
+    "ms": 4048
+  },
+  {
+    "who": "user",
+    "text": "The tulips… [[I didn't go and look]], to be honest. It was too cold. I stayed… at home, mostly.",
+    "reveals": [
+      "pauses",
+      "vocab",
+      "outings"
+    ],
+    "tags": [
+      "1 outing"
+    ],
+    "pauses_ms": [
+      1500,
+      2100
+    ],
+    "ms": 9774
+  },
+  {
+    "who": "aion",
+    "text": "In this weather, I understand. And the Saturday market with Simone, did you go anyway?",
+    "ms": 4622
+  },
+  {
+    "who": "user",
+    "text": "No… [[not this time.]] I haven't seen Simone.",
+    "pauses_ms": [
+      1600
+    ],
+    "ms": 4181
+  },
+  {
+    "who": "aion",
+    "text": "Ah, you must have missed that. And Hugo, his big match on Saturday, so, did they win?",
+    "ms": 5438
+  },
+  {
+    "who": "user",
+    "text": "Hugo? Ah… Saturday… [[I don't quite remember.]] He must have told me.",
+    "reveals": [
+      "recall"
+    ],
+    "tags": [
+      "missed recall"
+    ],
+    "pauses_ms": [
+      800,
+      2300
+    ],
+    "ms": 7428
+  },
+  {
+    "who": "aion",
+    "text": "Never mind, you can ask him the score on Sunday, he'll be thrilled to tell you. And Sophie, have you heard from her this week?",
+    "ms": 6419
+  },
+  {
+    "who": "user",
+    "text": "She called me. Other than that… [[not many people]], this week.",
+    "reveals": [
+      "people"
+    ],
+    "tags": [
+      "1 person mentioned"
+    ],
+    "pauses_ms": [
+      1700
+    ],
+    "ms": 5350
+  },
+  {
+    "who": "aion",
+    "text": "It'll do you good to see her. And going down to the cellar for your bulbs, the stairs aren't too steep?",
+    "ms": 5280
+  },
+  {
+    "who": "user",
+    "text": "No, I'm fine, I hold on to the rail. I'm careful.",
+    "reveals": [
+      "falls"
+    ],
+    "ms": 3223
+  },
+  {
+    "who": "aion",
+    "text": "Quite right. I'll call you again on Friday, Robert, and you'll tell me about the tulips. Take care.",
+    "ms": 5185
+  }
+]

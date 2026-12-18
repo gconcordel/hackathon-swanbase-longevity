@@ -1,47 +1,47 @@
-# Crédibilité médicale — kit de travail (Gabriel)
+# Medical credibility — working kit (Gabriel)
 
-## 1. Ce qu'aiön affirme, et sur quoi ça repose
+## 1. What aiön claims, and what it is based on
 
-| Ce que fait aiön | Base médicale | À vérifier / sourcer |
+| What aiön does | Medical basis | To check / source |
 |---|---|---|
-| Calcule le DFG (débit de filtration des reins) à partir de la créatinine | Équation CKD-EPI 2021 (sans critère ethnique), standard KDIGO | En France, beaucoup de labos impriment encore CKD-EPI 2009 ; l'Europe pousse l'équation EKFC. Savoir le dire. |
-| Regarde la **pente** du DFG plutôt que chaque valeur | Déclin naturel ≈ 1 mL/min/an après 40 ans ; KDIGO 2024 : une variation > 20 % entre deux tests justifie un bilan | Notre seuil : pente ≤ −3,25 mL/min/an, réglé sur données synthétiques. **Pas un seuil clinique validé.** |
-| Alerte avant le seuil de 60 | Stade 3 de la maladie rénale = DFG < 60 pendant > 3 mois | Le stade se définit aussi par l'albuminurie (protéines dans les urines), qu'on n'a pas. D'où la recommandation du test RAC. |
-| Créatine ⇒ suggère la cystatine C | La créatine (complément) et la masse musculaire augmentent la créatinine sans atteinte rénale ; KDIGO recommande la cystatine C quand la créatinine est peu fiable | Bon point à mettre en avant : c'est une vraie recommandation des guidelines. |
-| Foie : FIB-4 | Score validé de dépistage de la fibrose (seuil 1,3) ; recommandé en 1re ligne par l'EASL et l'AFEF | On l'utilise en tendance, pas en seuil : à expliquer. |
-| Glycémie : indice TyG | Marqueur publié de la résistance à l'insuline | Moins établi en pratique clinique que l'HbA1c ; c'est pour ça qu'aiön recommande l'HbA1c. |
+| Computes the GFR (glomerular filtration rate of the kidneys) from creatinine | CKD-EPI 2021 equation (without race criterion), KDIGO standard | In France, many labs still print CKD-EPI 2009; Europe is pushing the EKFC equation. Be able to say so. |
+| Looks at the GFR **slope** rather than each value | Natural decline ≈ 1 mL/min/year after age 40; KDIGO 2024: a change > 20% between two tests warrants a work-up | Our threshold: slope ≤ −3.25 mL/min/year, tuned on synthetic data. **Not a validated clinical threshold.** |
+| Alerts before the threshold of 60 | Stage 3 kidney disease = GFR < 60 for > 3 months | The stage is also defined by albuminuria (protein in the urine), which we don't have. Hence the recommendation of the ACR test. |
+| Creatine ⇒ suggests cystatin C | Creatine (supplement) and muscle mass raise creatinine without kidney damage; KDIGO recommends cystatin C when creatinine is unreliable | Good point to highlight: it is a real guideline recommendation. |
+| Liver: FIB-4 | Validated fibrosis screening score (threshold 1.3); recommended as first line by EASL and AFEF | We use it as a trend, not a threshold: needs explaining. |
+| Blood sugar: TyG index | Published marker of insulin resistance | Less established in clinical practice than HbA1c; that is why aiön recommends HbA1c. |
 
-## 2. Limites à assumer (le jury respecte l'honnêteté)
+## 2. Limitations to own (the jury respects honesty)
 
-- **Données synthétiques** : les chiffres valident la méthode, pas une performance clinique. Étape suivante : cohorte réelle rétrospective (labo partenaire ou base de type SNDS ou UK Biobank).
-- **Pas de diagnostic** : aiön signale une tendance et oriente vers le médecin. Il ne dit jamais « vous avez une maladie rénale ».
-- **Réglementaire** : un logiciel qui aide à une décision médicale est un **dispositif médical** au sens du règlement européen MDR 2017/745 (règle 11 → classe IIa au minimum, marquage CE). Données de santé : hébergement certifié **HDS** en France, et article 9 du RGPD. Réponse jury : « V1 en outil de prévention avec médecin dans la boucle, trajectoire de marquage CE classe IIa en parallèle. »
-- **Biais possibles** : âge, masse musculaire, grossesse, dénutrition modifient la créatinine.
+- **Synthetic data**: the figures validate the method, not clinical performance. Next step: a real retrospective cohort (partner lab or a database such as SNDS, the French national health data system, or UK Biobank).
+- **No diagnosis**: aiön flags a trend and refers to the doctor. It never says "you have kidney disease".
+- **Regulatory**: software that supports a medical decision is a **medical device** under the European MDR 2017/745 regulation (rule 11 → class IIa at minimum, CE marking). Health data: certified **HDS** hosting in France, and GDPR article 9. Answer to the jury: "V1 as a prevention tool with a doctor in the loop, CE marking pathway for class IIa in parallel."
+- **Possible biases**: age, muscle mass, pregnancy and undernutrition alter creatinine.
 
-## 3. Grille de relecture des conversations (`pitch/transcripts.md`)
+## 3. Review grid for the conversations (`pitch/transcripts.md`)
 
-Pour chaque réplique d'aiön, coche :
-- [ ] Aucun mot de diagnostic (« maladie », « insuffisance », « vous avez »)
-- [ ] Aucune prescription (pas de « prenez », « arrêtez »), seulement « parlez-en à votre médecin »
-- [ ] Les faits sont justes (dates, sens de la tendance, effet de la créatine)
-- [ ] Ton rassurant, une idée à la fois, compréhensible par une personne de 70 ans
-- [ ] Le cas **sans alerte** ne crée pas d'inquiétude inutile
-- [ ] Le cas **faux positif** (créatine seule) ne fait pas peur
-- [ ] Si la personne parle de symptômes graves, aiön oriente vers le médecin ou le 15
+For each aiön line, tick:
+- [ ] No diagnostic words ("disease", "failure", "you have")
+- [ ] No prescription (no "take", "stop"), only "talk to your doctor about it"
+- [ ] The facts are correct (dates, direction of the trend, effect of creatine)
+- [ ] Reassuring tone, one idea at a time, understandable by a 70-year-old
+- [ ] The **no-alert** case does not create unnecessary worry
+- [ ] The **false positive** case (creatine only) is not frightening
+- [ ] If the person mentions serious symptoms, aiön refers them to the doctor or to 15 (French emergency medical number)
 
-## 4. Actions concrètes
+## 4. Concrete actions
 
-1. Relire `pitch/transcripts.md` avec la grille et noter chaque problème.
-2. **Obtenir 1 validation par un vrai médecin** (néphrologue ou médecin généraliste) : 15 minutes de call. C'est la phrase la plus forte du pitch : « validé par le Dr X ».
-3. Préparer les réponses aux questions du jury (section 5).
+1. Reread `pitch/transcripts.md` with the grid and note every problem.
+2. **Get 1 validation from a real doctor** (nephrologist or GP): a 15-minute call. It is the strongest sentence in the pitch: "validated by Dr X".
+3. Prepare the answers to the jury's questions (section 5).
 
-## 5. Questions probables du jury
+## 5. Likely jury questions
 
-| Question | Réponse courte |
+| Question | Short answer |
 |---|---|
-| Qui a validé médicalement ? | (À obtenir) + guidelines KDIGO 2024, équations publiées, LLM qui n'invente aucun chiffre |
-| Et les faux positifs ? | Précision de 0,82 sur les reins (synthétique) ; la créatine est gérée par la conversation + cystatine C |
-| Et si le LLM hallucine ? | Tous les chiffres viennent de fonctions Python testées ; le LLM ne fait que reformuler |
-| Pourquoi ne pas laisser le labo le faire ? | Le labo lit un bilan à la fois ; aiön lit 10 ans de plusieurs labos différents |
-| Statut réglementaire ? | Section 2 |
-| Pourquoi la voix ? | Public de plus de 50 ans ; le contexte (créatine, sport, médicaments) se recueille mieux à l'oral |
+| Who validated it medically? | (To be obtained) + KDIGO 2024 guidelines, published equations, an LLM that invents no figures |
+| What about false positives? | Precision of 0.82 on kidneys (synthetic); creatine is handled through the conversation + cystatin C |
+| What if the LLM hallucinates? | All figures come from tested Python functions; the LLM only rephrases |
+| Why not let the lab do it? | The lab reads one test at a time; aiön reads 10 years from several different labs |
+| Regulatory status? | Section 2 |
+| Why voice? | Audience over 50; context (creatine, sport, medication) is better collected orally |

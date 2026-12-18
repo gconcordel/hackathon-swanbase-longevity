@@ -1,120 +1,120 @@
-# aiön — ce que dit la littérature, comment rendre le suivi solide, GTM (12/12/2026)
+# aiön — what the literature says, how to make the monitoring robust, GTM (2026-12-12)
 
-Lu le 12/12/2026. [TC] = chiffre lu dans le texte complet ; [P] = poster ou supplément de l'article (article payant) ; [R] = résumé seulement ; [calc] = calcul de notre part. Rien de ce qui est ici n'est un résultat d'aiön.
+Read on 2026-12-12. [TC] = figure read in the full text; [P] = poster or supplement of the article (paywalled article); [R] = abstract only; [calc] = our own calculation. Nothing here is a result of aiön.
 
-## 1. Chiffres utilisables au pitch
+## 1. Figures usable in the pitch
 
-| Affirmation | Chiffre | Source |
+| Claim | Figure | Source |
 |---|---|---|
-| Les pauses silencieuses sont le marqueur le plus constant au stade léger | MCI contre témoins : d = 0,62 [0,35 ; 0,89], 9 études, I² 39 % [P] | Cohen et al., JINS 32(1), 2026, doi 10.1017/S1355617725101677 (payant ; poster ISCTM + supplément lus) |
-| Le débit seul est faible | MCI : d = 0,27 [0,06 ; 0,47] ; Alzheimer : 0,66 [−0,02 ; 1,34], **non significatif** [P] | idem |
-| Ce qui marche et ce qui ne marche pas (51 études) | Constants : vocabulaire de contenu, informativité, catégories grammaticales, pauses silencieuses (> 200 ms). Les « euh » : peu ou pas significatifs. Aucune étude en discours vraiment spontané [TC] | Richard et al., JSLHR 67(12), 2024 |
-| La parole prédit la progression MCI → Alzheimer | 166 MCI, horizon 6 ans : AUC 0,78 sur le texte des entretiens, contre 0,61 pour le MMSE ; pas de cohorte externe [TC] | Amini et al., Alzheimer's & Dementia 20(8), 2024 (PMC11350035) |
-| Par téléphone, la fluence porte le signal | 91 personnes âgées : AUC 0,78, la parole libre n'ajoute presque rien [TC] | Diaz-Asper et al., Cortex 2022 |
-| La fluence se passe automatiquement par téléphone | Test-retest r = 0,72 à 3 mois (n = 29) [TC] | Tröger et al. (ki:e), Digital Biomarkers 2022 |
-| Mesurer souvent chaque personne coûte moins de sujets qu'un test annuel | Seuils individuels : 26 à 34 sujets contre environ 2 000 [TC] | Dodge et al., PLoS One 2015 |
-| 2 malades sur 3 ne sont pas diagnostiqués | ~1,41 M d'Alzheimer et maladies apparentées, 34 % diagnostiqués [lu] | Fondation Recherche Alzheimer / BVA, 2025 |
-| Isolement | 2,5 M de 60 ans et plus se sentent seuls tous les jours ou presque ; 750 000 en « mort sociale » [lu] | Petits Frères des Pauvres, baromètre 2025 |
+| Silent pauses are the most consistent marker at the mild stage | MCI vs controls: d = 0.62 [0.35, 0.89], 9 studies, I² 39% [P] | Cohen et al., JINS 32(1), 2026, doi 10.1017/S1355617725101677 (paywalled; ISCTM poster + supplement read) |
+| Speech rate alone is weak | MCI: d = 0.27 [0.06, 0.47]; Alzheimer's: 0.66 [−0.02, 1.34], **not significant** [P] | same |
+| What works and what doesn't (51 studies) | Consistent: content vocabulary, informativeness, parts of speech, silent pauses (> 200 ms). "Uh"s: little or no significance. No study on truly spontaneous speech [TC] | Richard et al., JSLHR 67(12), 2024 |
+| Speech predicts progression from MCI to Alzheimer's | 166 MCI, 6-year horizon: AUC 0.78 on the interview text, versus 0.61 for the MMSE; no external cohort [TC] | Amini et al., Alzheimer's & Dementia 20(8), 2024 (PMC11350035) |
+| By phone, verbal fluency carries the signal | 91 older adults: AUC 0.78, free speech adds almost nothing [TC] | Diaz-Asper et al., Cortex 2022 |
+| Fluency can be administered automatically by phone | Test-retest r = 0.72 at 3 months (n = 29) [TC] | Tröger et al. (ki:e), Digital Biomarkers 2022 |
+| Measuring each person often requires fewer subjects than an annual test | Individual thresholds: 26 to 34 subjects versus about 2,000 [TC] | Dodge et al., PLoS One 2015 |
+| 2 out of 3 patients are not diagnosed | ~1.41 M with Alzheimer's and related diseases, 34% diagnosed [read] | Fondation Recherche Alzheimer / BVA, 2025 |
+| Isolation | 2.5 M people aged 60 and over feel lonely every day or almost; 750,000 in "social death" [read] | Petits Frères des Pauvres (French charity for older people), 2025 barometer |
 
-## 2. À ne pas dire
+## 2. What not to say
 
-- **Aucune AUC, précision ou sensibilité pour aiön.** Les 82 % (Fraser 2016) et 89,6 % (Yuan 2020) viennent de comparaisons de groupes, sur une image décrite en clinique (« Cookie Theft »), avec transcription manuelle ; le 89,6 % porte sur 48 sujets et l'apport des pauses y vaut 2 sujets.
-- **« Suivre la personne contre sa propre référence marche »** : aucun des articles lus ne le démontre (aucune étude longitudinale dans les revues). C'est notre hypothèse.
-- **« La conversation libre suffit »** : en parole libre, la fidélité d'une séance à l'autre des variables de langage est quasi nulle (ICC médian 0,02, Stegmann 2020 [TC]).
-- **« Détecte Alzheimer »** : c'est un usage de dispositif médical (MDR règle 11, classe IIa au moins), et le pitch fait partie de l'usage annoncé.
-- **« Repérer pour traiter »** : Leqembi et Kisunla sont autorisés dans l'UE mais la HAS les juge à service médical rendu insuffisant (22/10/2025 et 06/05/2026).
+- **No AUC, accuracy or sensitivity for aiön.** The 82% (Fraser 2016) and 89.6% (Yuan 2020) come from group comparisons, on a picture described in a clinical setting ("Cookie Theft"), with manual transcription; the 89.6% is based on 48 subjects and the contribution of pauses amounts to 2 subjects.
+- **"Tracking the person against their own baseline works"**: none of the articles read demonstrates this (no longitudinal study in the reviews). It is our hypothesis.
+- **"Free conversation is enough"**: in free speech, the session-to-session reliability of language variables is close to zero (median ICC 0.02, Stegmann 2020 [TC]).
+- **"Detects Alzheimer's"**: that is a medical device use (MDR rule 11, class IIa at least), and the pitch is part of the stated intended use.
+- **"Screen in order to treat"**: Leqembi and Kisunla are authorized in the EU but the HAS (French National Authority for Health) rates their medical benefit as insufficient (2025-10-22 and 2026-05-06).
 
-## 3. Rendre le suivi statistiquement solide (8 règles)
+## 3. Making the monitoring statistically robust (8 rules)
 
-| # | Règle | Pourquoi | Dans le POC |
+| # | Rule | Why | In the POC |
 |---|---|---|---|
-| 1 | Mesurer sur des micro-tâches, pas sur la conversation | ICC quasi nul en parole libre ; la fluence porte le signal par téléphone | Chaque appel contient un « rituel » de 2 min ; la conversation sert au lien et aux facteurs confondants |
-| 2 | Peu de marqueurs, déclarés à l'avance | Fidélités très variables (ICC de −0,06 à 0,97 chez les âgés, van den Berg 2024 [TC]) | 4 marqueurs : pauses silencieuses (seuil fixe), fluence, rappel différé, débit ; le reste est exploratoire et n'alerte jamais |
-| 3 | Fluence avec formes parallèles | Animaux, villes, fruits-légumes donnent des scores comparables (Cunje 2007 [R]) ; changer de stimulus réduit le nombre d'enregistrements nécessaires (van den Berg [TC]) | « Citez le plus de … en 60 s », catégorie qui tourne ; score = mots uniques valides |
-| 4 | Rappel différé contrôlé | L'oubli sur plusieurs jours se dégrade avant l'oubli immédiat (Weston 2018 [R]) ; courbes d'apprentissage plus plates chez les porteurs d'amyloïde (Papp 2024 [R]) | 3 éléments donnés en fin d'appel (un nom, un lieu, un nombre), rappelés à l'appel suivant, notés de 0 à 6 |
-| 5 | Rodage, puis référence | Les scores progressent avec la répétition (Thompson 2024 [TC]) ; ne pas progresser est déjà un signal (Papp [R]) | Appels 1 à 4 = rodage ; référence = appels 5 à 10 |
-| 6 | Alerte sur une fenêtre, jamais sur un appel | Fidélité qui monte avec le nombre de mesures ; EWMA meilleur que CUSUM en suivi à domicile (Baldewijns 2016 [TC]) | Moyenne sur 4 appels (un ICC de 0,5 par appel donne 0,75 sur 3 appels [calc]) ; EWMA λ = 0,2, seuil simulé pour au plus 0,25 fausse alerte par personne et par an ; alerte si 2 fenêtres de suite |
-| 7 | Verrouiller le canal | Le téléphone (100-3 700 Hz) déforme la plupart des mesures de qualité vocale, pas la F0 ni le jitter (Pommée 2022 [TC]) | Mesures temporelles seulement ; rapport signal/bruit noté, appel exclu s'il est trop bas ; nouvel appareil = nouvelle référence courte |
-| 8 | Capter les confondants | La dépression ralentit la parole et allonge les pauses (Martínez-Nicolás 2025 [R]) ; une perte auditive fait chuter le rappel (Füllgrabe [TC]) | Check-in de 30 s : humeur (PHQ-2), sommeil, maladie, nouveau médicament, appareil auditif ; règle de profil : « parle plus lentement » (humeur) ≠ « retient moins » (cognition) |
+| 1 | Measure on micro-tasks, not on the conversation | Near-zero ICC in free speech; fluency carries the signal by phone | Each call contains a 2-min "ritual"; the conversation serves the relationship and the confounding factors |
+| 2 | Few markers, declared in advance | Highly variable reliabilities (ICC from −0.06 to 0.97 in older adults, van den Berg 2024 [TC]) | 4 markers: silent pauses (fixed threshold), fluency, delayed recall, speech rate; the rest is exploratory and never alerts |
+| 3 | Fluency with parallel forms | Animals, cities, fruits-vegetables give comparable scores (Cunje 2007 [R]); changing the stimulus reduces the number of recordings needed (van den Berg [TC]) | "Name as many … as you can in 60 s", rotating category; score = valid unique words |
+| 4 | Controlled delayed recall | Forgetting over several days degrades before immediate forgetting (Weston 2018 [R]); flatter learning curves in amyloid carriers (Papp 2024 [R]) | 3 items given at the end of the call (a name, a place, a number), recalled at the next call, scored from 0 to 6 |
+| 5 | Run-in, then baseline | Scores improve with repetition (Thompson 2024 [TC]); not improving is already a signal (Papp [R]) | Calls 1 to 4 = run-in; baseline = calls 5 to 10 |
+| 6 | Alert on a window, never on a single call | Reliability increases with the number of measurements; EWMA better than CUSUM in home monitoring (Baldewijns 2016 [TC]) | Average over 4 calls (an ICC of 0.5 per call gives 0.75 over 3 calls [calc]); EWMA λ = 0.2, threshold simulated for at most 0.25 false alert per person per year; alert if 2 windows in a row |
+| 7 | Lock the channel | The telephone (100-3,700 Hz) distorts most voice quality measures, but not F0 or jitter (Pommée 2022 [TC]) | Temporal measures only; signal-to-noise ratio recorded, call excluded if it is too low; new device = new short baseline |
+| 8 | Capture the confounders | Depression slows speech and lengthens pauses (Martínez-Nicolás 2025 [R]); hearing loss makes recall drop (Füllgrabe [TC]) | 30-s check-in: mood (PHQ-2), sleep, illness, new medication, hearing aid; profile rule: "speaks more slowly" (mood) ≠ "retains less" (cognition) |
 
-**La « granularité »** : quand un marqueur dérive, l'agent ajoute au rituel une forme parallèle (autre catégorie de fluence, rappel indicé) pour confirmer avant d'alerter. C'est un test de confirmation qui fait baisser les fausses alertes.
+**"Granularity"**: when a marker drifts, the agent adds a parallel form to the ritual (another fluency category, cued recall) to confirm before alerting. It is a confirmation test that lowers false alerts.
 
-**Le trou à combler, à dire au jury** : aucune fidélité publiée pour une passation par téléphone avec un agent conversationnel. Le premier pilote la mesure.
+**The gap to fill, to tell the jury**: no published reliability for phone administration with a conversational agent. The first pilot measures it.
 
 ## 4. GTM France
 
-- **Premier canal** : les opérateurs de téléassistance. Plus de 600 000 personnes équipées (Afrata), 25,90 € par mois, 12,95 € après crédit d'impôt de 50 % ; Présence Verte (MSA) : 145 000 abonnés et une option « Convivialité » faite par des humains. aiön automatise ces appels et y ajoute un signal ; la centrale ouverte 24 h sur 24 reçoit l'alerte.
-- **Qui finance déjà** : APA (GIR 1 à 4), caisses de retraite (Agirc-Arrco : 339,1 M€ d'action sociale en 2025 ; CNAV : 170 242 retraités en actions de prévention en 2024), conférences des financeurs, crédit d'impôt.
-- **Preuve que le modèle existe** : CLOVA CareCall (Naver, Corée), environ 50 000 seniors et 150 institutions, payé par les collectivités (étude commandée par Naver : −44,2 % de décès solitaires dans les zones équipées).
-- **Concurrent direct en France** : inTouch (Paris), appels IA aux seniors payés par les familles (24,90 £ par mois au Royaume-Uni). Notre différence : un signal mesuré et réglé statistiquement, vendu par la téléassistance.
-- **Zoï** étudie déjà un score de déclin cognitif à partir de ses bilans (note d'information publique) : le bilan Zoï pose la référence, aiön suit la personne entre deux bilans.
-- **Prix (hypothèses à tester)** : 6 à 10 € par senior et par mois vendu à l'opérateur ; 12 à 15 € en option grand public.
-- **Réglementaire** : V1 = appel de convivialité qui signale à un humain un changement d'habitudes, sans promesse médicale ; V2 = module de repérage avec marquage CE IIa, construit sur les données des pilotes. AI Act : la reconnaissance des émotions est à haut risque (annexe III) — prudence sur « humeur ». Hébergement HDS ; statut HDS de l'API Mistral non trouvé.
-- **18 mois** : (1) deux pilotes de 200 à 500 seniors (un opérateur, un département), HDS, analyse d'impact RGPD ; on mesure le décroché, la rétention à 3 mois, les alertes jugées utiles et notre propre fidélité ; (2) contrat opérateur, étude avec un centre mémoire ; (3) dossier CE IIa, offre pour les médecins et le bilan prévention des 70-75 ans.
+- **First channel**: telecare operators. More than 600,000 people equipped (Afrata), €25.90 per month, €12.95 after the 50% tax credit; Présence Verte (MSA, the agricultural social security fund): 145,000 subscribers and a "Convivialité" (friendly check-in) option done by humans. aiön automates these calls and adds a signal to them; the monitoring center, open 24 hours a day, receives the alert.
+- **Who already funds this**: APA (personal autonomy allowance, GIR 1 to 4 dependency levels), pension funds (Agirc-Arrco, the supplementary pension scheme: €339.1M in social action in 2025; CNAV, the national old-age pension fund: 170,242 retirees in prevention actions in 2024), conférences des financeurs (departmental prevention funding boards), tax credit.
+- **Proof that the model exists**: CLOVA CareCall (Naver, Korea), about 50,000 seniors and 150 institutions, paid for by local authorities (study commissioned by Naver: −44.2% solitary deaths in equipped areas).
+- **Direct competitor in France**: inTouch (Paris), AI calls to seniors paid for by families (£24.90 per month in the United Kingdom). Our difference: a measured, statistically tuned signal, sold through telecare.
+- **Zoï** is already studying a cognitive decline score based on its check-ups (public information note): the Zoï check-up sets the baseline, aiön follows the person between two check-ups.
+- **Price (hypotheses to test)**: €6 to €10 per senior per month sold to the operator; €12 to €15 as a consumer option.
+- **Regulatory**: V1 = friendly check-in call that flags a change in habits to a human, with no medical promise; V2 = screening module with CE IIa marking, built on pilot data. AI Act: emotion recognition is high risk (Annex III) — caution with "mood". HDS hosting (certified health data hosting); HDS status of the Mistral API not found.
+- **18 months**: (1) two pilots with 200 to 500 seniors (one operator, one département), HDS, GDPR impact assessment; we measure pick-up rate, 3-month retention, alerts judged useful and our own reliability; (2) operator contract, study with a memory clinic; (3) CE IIa file, offer for doctors and for the prevention check-up at ages 70-75.
 
-## 5. Les 3 questions dures du jury
+## 5. The jury's 3 hard questions
 
-1. **« Vous faites du diagnostic sans marquage CE ? »** Non : la V1 fait de la convivialité et signale un changement à un humain ; le dossier CE se construit avec les pilotes.
-2. **« Pourquoi repérer tôt si la HAS refuse les traitements ? »** Deux malades sur trois n'ont pas de diagnostic ; l'isolement, la dépression et le risque de chute se traitent aujourd'hui ; le test sanguin p-tau217 (~100 €, non remboursé) a besoin d'une raison d'être prescrit.
-3. **« Vos chiffres de précision ? »** Nous n'en annonçons pas : nous réglons le taux de fausses alertes par simulation et nous mesurerons la sensibilité en pilote. Les marqueurs choisis sont ceux que la littérature retrouve le plus constamment.
+1. **"You do diagnosis without CE marking?"** No: V1 does friendly check-ins and flags a change to a human; the CE file is built with the pilots.
+2. **"Why screen early if the HAS rejects the treatments?"** Two patients out of three have no diagnosis; isolation, depression and fall risk can be treated today; the p-tau217 blood test (~€100, not reimbursed) needs a reason to be prescribed.
+3. **"Your accuracy figures?"** We don't announce any: we tune the false-alert rate by simulation and we will measure sensitivity in the pilot. The chosen markers are those the literature finds most consistently.
 
-## Sources lues
-- Cohen et al. 2026 (résumé) : https://www.cambridge.org/core/journals/journal-of-the-international-neuropsychological-society/article/speech-pause-and-speech-rate-for-evaluating-alzheimers-and-mild-cognitive-impairment-a-metaanalysis/26ADD29A52BE763FF3A87C6F6F8EFEDB ; poster : https://isctm.org/public_access/22nd_Annual/Poster/Cohen_Poster.pdf
-- Richard et al. 2024 : https://pubs.asha.org/doi/full/10.1044/2024_JSLHR-24-00274
-- Martínez-Nicolás et al. 2021 : https://www.frontiersin.org/articles/10.3389/fpsyg.2021.620251/full
-- Fraser et al. 2016 : https://www.cs.utoronto.ca/~kfraser/Fraser15-JAD.pdf
-- ADReSS 2020 : https://arxiv.org/pdf/2004.06833 ; Yuan 2020 : https://www.isca-archive.org/interspeech_2020/yuan20_interspeech.pdf ; ADReSSo 2021 : https://www.isca-archive.org/interspeech_2021/luz21_interspeech.pdf
-- Ding et al. 2023 (Framingham, voix et IRM) : https://pmc.ncbi.nlm.nih.gov/articles/PMC11192548/ ; Amini et al. 2024 : https://pmc.ncbi.nlm.nih.gov/articles/PMC11350035/
-- Stegmann et al. 2020 : https://karger.com/dib/article/4/3/109/108425/Repeatability-of-Commonly-Used-Speech-and-Language
-- van den Berg et al. 2024 : https://www.ebi.ac.uk/europepmc/webservices/rest/PMC11293000/fullTextXML
-- Diaz-Asper et al. 2022 : https://ckchandler.github.io/files/publications/diazasper_cortex2022.pdf
-- Tröger et al. 2022 (ki:e) : https://karger.com/dib/article/6/3/107/823131/Validation-of-the-Remote-Automated-ki-e-Speech
-- Dodge et al. 2015 : https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0138095
-- Baldewijns et al. 2016 : https://bmcmedresmethodol.biomedcentral.com/track/pdf/10.1186/s12874-016-0124-4
-- Pommée & Morsomme 2022 : https://orbi.uliege.be/bitstream/2268/298163/1/Pomm%C3%A9e%26Morsomme%5B2022%5DVoice_Quality_Telephone_Interviews.pdf
-- Martínez-Nicolás et al. 2025 (dépression) : https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12740927/fullTextXML
-- Füllgrabe : https://discovery.ucl.ac.uk/10161533/2/Fullgrabe_CFullgrabe_JAD_5thRevision_accepted%20version.pdf
-- Diagnostic en France (BVA 2025) : https://alzheimer-recherche.org/wp-content/uploads/2025/10/Etude-Diagnostic-et-Aidants-Maladie-dAlzheimer-apparentees-2025-V2.pdf
-- Isolement : https://www.petitsfreresdespauvres.fr/wp-content/uploads/2025/09/SYNTHESE-BAROMETRE-10_BD.pdf
-- HAS Leqembi : https://www.has-sante.fr/jcms/p_3702487/fr/leqembi-lecanemab-maladie-d-alzheimer ; HAS Kisunla : https://www.has-sante.fr/jcms/p_3995811/fr/kisunla-donanemab-maladie-d-alzheimer
-- Téléassistance : https://www.labanquepostale.fr/particulier/solutions-retraites/list-actu/teleassistance-seniors.html ; Présence Verte : https://www.presenceverte.fr/wp-content/uploads/2025/07/Leaflet_trois-offres-2025-Version-Web.pdf ; crédit d'impôt : https://www.service-public.gouv.fr/particuliers/vosdroits/F12
-- Agirc-Arrco : https://www.agirc-arrco.fr/storage/2025/04/Chiffres-cles_2025.pdf ; CNAV : https://www.lassuranceretraite.fr/portail-info/hors-menu/actualites-nationales/institutionnel/2025/lutte-isolement-senior-un-defi.html
-- CareCall : https://byline.network/2026/03/19-605/ ; https://www.navercorp.com/en/media/naverReportsDetail?seq=34419
-- inTouch : https://lespepitestech.com/startup-de-la-french-tech/intouch
-- Zoï : https://res.cloudinary.com/zoi-prod/image/upload/note-information-score-declin-cognitif.pdf
-- MDR règle 11 : https://blog.johner-institute.com/regulatory-affairs/mdr-rule-11/ ; AI Act annexe III : https://artificialintelligenceact.eu/annex/3/
+## Sources read
+- Cohen et al. 2026 (abstract): https://www.cambridge.org/core/journals/journal-of-the-international-neuropsychological-society/article/speech-pause-and-speech-rate-for-evaluating-alzheimers-and-mild-cognitive-impairment-a-metaanalysis/26ADD29A52BE763FF3A87C6F6F8EFEDB ; poster: https://isctm.org/public_access/22nd_Annual/Poster/Cohen_Poster.pdf
+- Richard et al. 2024: https://pubs.asha.org/doi/full/10.1044/2024_JSLHR-24-00274
+- Martínez-Nicolás et al. 2021: https://www.frontiersin.org/articles/10.3389/fpsyg.2021.620251/full
+- Fraser et al. 2016: https://www.cs.utoronto.ca/~kfraser/Fraser15-JAD.pdf
+- ADReSS 2020: https://arxiv.org/pdf/2004.06833 ; Yuan 2020: https://www.isca-archive.org/interspeech_2020/yuan20_interspeech.pdf ; ADReSSo 2021: https://www.isca-archive.org/interspeech_2021/luz21_interspeech.pdf
+- Ding et al. 2023 (Framingham, voice and MRI): https://pmc.ncbi.nlm.nih.gov/articles/PMC11192548/ ; Amini et al. 2024: https://pmc.ncbi.nlm.nih.gov/articles/PMC11350035/
+- Stegmann et al. 2020: https://karger.com/dib/article/4/3/109/108425/Repeatability-of-Commonly-Used-Speech-and-Language
+- van den Berg et al. 2024: https://www.ebi.ac.uk/europepmc/webservices/rest/PMC11293000/fullTextXML
+- Diaz-Asper et al. 2022: https://ckchandler.github.io/files/publications/diazasper_cortex2022.pdf
+- Tröger et al. 2022 (ki:e): https://karger.com/dib/article/6/3/107/823131/Validation-of-the-Remote-Automated-ki-e-Speech
+- Dodge et al. 2015: https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0138095
+- Baldewijns et al. 2016: https://bmcmedresmethodol.biomedcentral.com/track/pdf/10.1186/s12874-016-0124-4
+- Pommée & Morsomme 2022: https://orbi.uliege.be/bitstream/2268/298163/1/Pomm%C3%A9e%26Morsomme%5B2022%5DVoice_Quality_Telephone_Interviews.pdf
+- Martínez-Nicolás et al. 2025 (depression): https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12740927/fullTextXML
+- Füllgrabe: https://discovery.ucl.ac.uk/10161533/2/Fullgrabe_CFullgrabe_JAD_5thRevision_accepted%20version.pdf
+- Diagnosis in France (BVA 2025): https://alzheimer-recherche.org/wp-content/uploads/2025/10/Etude-Diagnostic-et-Aidants-Maladie-dAlzheimer-apparentees-2025-V2.pdf
+- Isolation: https://www.petitsfreresdespauvres.fr/wp-content/uploads/2025/09/SYNTHESE-BAROMETRE-10_BD.pdf
+- HAS Leqembi: https://www.has-sante.fr/jcms/p_3702487/fr/leqembi-lecanemab-maladie-d-alzheimer ; HAS Kisunla: https://www.has-sante.fr/jcms/p_3995811/fr/kisunla-donanemab-maladie-d-alzheimer
+- Telecare: https://www.labanquepostale.fr/particulier/solutions-retraites/list-actu/teleassistance-seniors.html ; Présence Verte: https://www.presenceverte.fr/wp-content/uploads/2025/07/Leaflet_trois-offres-2025-Version-Web.pdf ; tax credit: https://www.service-public.gouv.fr/particuliers/vosdroits/F12
+- Agirc-Arrco: https://www.agirc-arrco.fr/storage/2025/04/Chiffres-cles_2025.pdf ; CNAV: https://www.lassuranceretraite.fr/portail-info/hors-menu/actualites-nationales/institutionnel/2025/lutte-isolement-senior-un-defi.html
+- CareCall: https://byline.network/2026/03/19-605/ ; https://www.navercorp.com/en/media/naverReportsDetail?seq=34419
+- inTouch: https://lespepitestech.com/startup-de-la-french-tech/intouch
+- Zoï: https://res.cloudinary.com/zoi-prod/image/upload/note-information-score-declin-cognitif.pdf
+- MDR rule 11: https://blog.johner-institute.com/regulatory-affairs/mdr-rule-11/ ; AI Act Annex III: https://artificialintelligenceact.eu/annex/3/
 
-## 6. Deuxième tour (12/12 après-midi) : nouvelles pistes
+## 6. Second round (12/12 afternoon): new leads
 
-### Produit
-- **Module audition** : test « chiffres dans le bruit » par téléphone, environ 3 min, chaque trimestre. Smits 2004 (néerlandais, par téléphone) : sensibilité 0,91, spécificité 0,93 [R] ; version française par téléphone : Jansen 2010 (test-retest 0,7 dB, r = 0,77 avec l'audiogramme) [R]. La perte auditive pèse 7 % des démences, à égalité avec le LDL : ce sont les deux parts les plus fortes des 14 facteurs (Lancet Commission 2024) [lu]. En France, environ 2 malentendants invalidés sur 3 n'étaient pas appareillés à 65-75 ans (CONSTANCES 2012-2019) [TC] ; 100 % Santé = zéro reste à charge depuis le 01/01/2021 [TC]. Double usage : un signal utile tout de suite, et un contrôle (une audition qui baisse ressemble à un déclin cognitif). **Ne pas dire « l'appareil prévient la démence »** : ACHIEVE (Lancet 2023) est négatif sur son critère principal ; −48 % de déclin seulement dans un sous-groupe à risque (n = 238) [TC].
-- **Ancres validées pour les signaux 2 et 3** : solitude à 3 questions, conçue pour le téléphone (Hughes 2004, r = 0,82 avec l'UCLA à 20 items) [TC] ; mini-GDS à 4 items en français (sensibilité 69 %, spécificité 80 %) [R] ; 3 questions de chute STEADI, validées en ligne ou par téléphone (sensibilité 68,7 %, spécificité 57,9 %) [TC]. Les spécificités sont faibles : une alerte va à un humain.
-- **Hygiène du canal** : en VoLTE, la gestion de gigue peut ajouter ou retirer des trames de silence de 20 ms (ETSI TS 26.448) [TC]. Suivre le pourcentage de pause et les longues pauses, pas la pause moyenne ; noter le codec ; même ligne à chaque appel.
-- **Rythme de l'agent figé et versionné** : les interlocuteurs alignent leurs pauses (corrélation ≥ 0,88, ten Bosch) [TC] ; si la voix de l'agent change de rythme, les silences de la personne bougent avec elle. Séparer les pauses dans un tour et les pauses entre deux tours.
-- **Pont avec les bilans sanguins** : le LDL (7 %), le diabète et la tension font partie des 14 facteurs ; la lecture des bilans de la v1 peut les suivre.
+### Product
+- **Hearing module**: "digits in noise" test by phone, about 3 min, every quarter. Smits 2004 (Dutch, by phone): sensitivity 0.91, specificity 0.93 [R]; French phone version: Jansen 2010 (test-retest 0.7 dB, r = 0.77 with the audiogram) [R]. Hearing loss accounts for 7% of dementias, on a par with LDL: these are the two largest shares among the 14 factors (Lancet Commission 2024) [read]. In France, about 2 out of 3 people with disabling hearing loss had no hearing aid at ages 65-75 (CONSTANCES 2012-2019) [TC]; 100% Santé (France's zero out-of-pocket scheme) = no out-of-pocket cost since 2021-01-01 [TC]. Dual use: a signal that is useful right away, and a control (declining hearing looks like cognitive decline). **Do not say "hearing aids prevent dementia"**: ACHIEVE (Lancet 2023) is negative on its primary endpoint; −48% decline only in an at-risk subgroup (n = 238) [TC].
+- **Validated anchors for signals 2 and 3**: 3-question loneliness scale, designed for the telephone (Hughes 2004, r = 0.82 with the 20-item UCLA) [TC]; 4-item mini-GDS in French (sensitivity 69%, specificity 80%) [R]; 3 STEADI fall questions, validated online or by phone (sensitivity 68.7%, specificity 57.9%) [TC]. Specificities are low: an alert goes to a human.
+- **Channel hygiene**: on VoLTE, jitter management can add or remove 20-ms silence frames (ETSI TS 26.448) [TC]. Track pause percentage and long pauses, not mean pause; record the codec; same line for every call.
+- **Agent rhythm frozen and versioned**: speakers align their pauses (correlation ≥ 0.88, ten Bosch) [TC]; if the agent's voice changes rhythm, the person's silences shift with it. Separate pauses within a turn from pauses between two turns.
+- **Bridge with blood tests**: LDL (7%), diabetes and blood pressure are among the 14 factors; the blood test reading from v1 can track them.
 
-### Récit (cas d'une seule personne)
-- Reagan (Berisha 2015) : baisse des mots uniques et hausse des « euh » sur environ 7 ans de conférences de presse, au moins 5 ans avant le diagnostic de 1994 ; rien chez Bush père [R].
-- Iris Murdoch (Garrard 2005) : vocabulaire nettement plus pauvre dans le dernier roman, syntaxe intacte [R].
-- Mundt 2012 : par téléphone (8 kHz), le temps de pause baisse chez les déprimés qui répondent au traitement, pas chez les autres [TC]. C'est la meilleure preuve de suivi d'une même personne par téléphone.
-- Aucune étude ne montre encore un suivi vocal à domicile qui détecte le déclin avant le diagnostic : la valeur d'aiön est de construire ce jeu de données, avec les bilans Zoï comme vérité terrain.
+### Narrative (single-person cases)
+- Reagan (Berisha 2015): drop in unique words and rise in "uh"s over about 7 years of press conferences, at least 5 years before the 1994 diagnosis; nothing in Bush senior [R].
+- Iris Murdoch (Garrard 2005): markedly poorer vocabulary in the last novel, syntax intact [R].
+- Mundt 2012: by phone (8 kHz), pause time decreases in depressed patients who respond to treatment, not in the others [TC]. This is the best evidence of tracking the same person by phone.
+- No study yet shows home voice monitoring that detects decline before diagnosis: aiön's value is to build this dataset, with Zoï check-ups as ground truth.
 
-### ⚠️ Révision (12/12, 14h15) : qui paie quoi
-Le CCAS paie le lien social et la sécurité pendant les alertes, **jamais un repérage cognitif** : ce n'est pas sa mission, c'est une finalité médicale, et les personnes du registre y sont inscrites d'office (mesurer leur mémoire sans consentement explicite = problème CNIL). Le tableau ci-dessous vaut donc pour le **module isolement / chute**. Pour le **suivi cognitif**, il n'y a pas de payeur direct en France aujourd'hui (traitements non remboursés) : familles (inTouch prouve ~30 €/mois), cliniques de prévention comme Zoï (référence + validation), puis pharma pour le recrutement dans les essais (à vérifier). Pitch : « Entre deux bilans Zoï, aiön appelle. On commence par les familles et les cliniques de prévention ; l'argent public viendra pour le volet isolement. »
+### ⚠️ Revision (12/12, 2:15 pm): who pays for what
+The CCAS (municipal social welfare center) pays for social connection and safety during alerts, **never for cognitive screening**: that is not its mission, it is a medical purpose, and the people on the register are enrolled automatically (measuring their memory without explicit consent = a CNIL problem, the French data protection authority). The table below therefore applies to the **isolation / fall module**. For **cognitive monitoring**, there is no direct payer in France today (treatments not reimbursed): families (inTouch proves ~€30/month), prevention clinics like Zoï (baseline + validation), then pharma for clinical trial recruitment (to be checked). Pitch: "Between two Zoï check-ups, aiön calls. We start with families and prevention clinics; public money will come for the isolation component."
 
-### GTM : 5 canaux classés (module isolement / chute)
-| # | Canal | Pourquoi | Qui signe / combien | Premier pas |
+### GTM: 5 ranked channels (isolation / fall module)
+| # | Channel | Why | Who signs / how much | First step |
 |---|---|---|---|---|
-| 1 | **CCAS (registre canicule et grand froid)** | Décret du 04/07/2026 : inscription automatique des bénéficiaires de l'APA, de la PCH et des caisses de retraite, objectif ×4 d'ici 2027 [lu] ; 96 % des CCAS font des chaînes d'appels [lu] ; Grenoble appelle par automate depuis 2018 [lu] | Directeur du CCAS ou adjoint aux seniors ; Alençon : accord-cadre « téléassistance et convivialité » plafonné à 50 000 € HT par an [lu] | Pilote « grand froid » sur 100 inscrits avec Niort ou Grenoble |
-| 2 | **Téléassistance en marque blanche** | Présence Verte : option Convivialité 1,10 € par mois, option 360 (capteurs d'activité) 26 € par mois [lu] : le marché paie les signaux faibles, pas la conversation ; fin du cuivre et de la 2G = boîtiers à remplacer | Innovation de Présence Verte ou de Filien ; viser 5 à 10 € par mois | « Option 360 vocale » sans capteur, proposée à une fédération départementale |
-| 3 | **Conférences des financeurs** | 159 M€ pour les « autres actions de prévention » en 2025 [ext.] | Porteur = CCAS ou association | AMI « isolement 2027-2029 » d'Indre-et-Loire, clôture le 08/01/2027 [lu] |
-| 4 | **Mutuelles et caisses de retraite** | Gros budgets, décision lente (appels d'offres sur 48 mois) ; Kalixia Audio (VYV, Malakoff Humanis) pour le module audition | — | Programme Silver IA (Klesia + INCO) [lu] |
-| 5 | **Employeurs d'aidants** | 26 % des salariés sont aidants [lu] | Via Responsage ou Tilia ; prix non trouvé | Module « appels au parent » |
+| 1 | **CCAS (heatwave and extreme-cold register)** | Decree of 2026-07-04: automatic enrollment of recipients of APA, PCH (disability compensation benefit) and pension funds, target ×4 by 2027 [read]; 96% of CCAS run phone chains [read]; Grenoble has been calling by automated system since 2018 [read] | CCAS director or deputy mayor for seniors; Alençon: "telecare and friendly check-in" framework agreement capped at €50,000 excl. VAT per year [read] | "Extreme cold" pilot on 100 registered people with Niort or Grenoble |
+| 2 | **White-label telecare** | Présence Verte: Convivialité option €1.10 per month, 360 option (activity sensors) €26 per month [read]: the market pays for weak signals, not for conversation; end of copper and 2G = devices to replace | Innovation team at Présence Verte or Filien; aim for €5 to €10 per month | Sensor-free "voice 360 option", offered to a departmental federation |
+| 3 | **Conférences des financeurs** | €159M for "other prevention actions" in 2025 [ext.] | Applicant = CCAS or association | Indre-et-Loire "isolation 2027-2029" call for expressions of interest (AMI), closing 2027-01-08 [read] |
+| 4 | **Mutual insurers and pension funds** | Big budgets, slow decisions (48-month tenders); Kalixia Audio (VYV, Malakoff Humanis) for the hearing module | — | Silver IA program (Klesia + INCO) [read] |
+| 5 | **Employers of caregivers** | 26% of employees are caregivers [read] | Via Responsage or Tilia; price not found | "Calls to the parent" module |
 
-Écartés : les audioprothésistes (fraude au 100 % Santé sanctionnée à hauteur de 88 M€ en 2025, démarchage dénoncé par l'Académie de médecine [lu]) ; les pharmacies (elles prescrivent mais ne paient pas : le bilan prévention est payé 30 €, aucun suivi n'est rémunéré [lu]).
+Ruled out: hearing aid providers (100% Santé fraud sanctioned at €88M in 2025, aggressive canvassing denounced by the Académie de médecine [read]); pharmacies (they prescribe but don't pay: the prevention check-up is paid €30, no follow-up is remunerated [read]).
 
-**Concurrence** : inTouch, 29,90 € par mois, un appel par jour, résumé à la famille ; dit déjà analyser la voix et partager avec les médecins [lu / ext.]. AlloMamy (lauréat Silver IA). Notre différence doit être la rigueur (micro-tâches, référence propre, budget de fausses alertes), le canal public (CCAS, téléassistance) plutôt que les familles, et le module audition.
+**Competition**: inTouch, €29.90 per month, one call per day, summary to the family; already says it analyzes the voice and shares with doctors [read / ext.]. AlloMamy (Silver IA winner). Our difference must be rigor (micro-tasks, own baseline, false-alert budget), the public channel (CCAS, telecare) rather than families, and the hearing module.
 
-**Réglementaire** : orienter sans diagnostiquer n'échappe pas au règlement sur les dispositifs médicaux. Sans CE, on vend le contact et une alerte à un humain, sans score de santé. Donc : V1 payée par le CCAS pour le lien et l'alerte ; mesures vocales collectées sous protocole de recherche (consentement, partenaire clinique) ; V2 avec marquage CE.
+**Regulatory**: guiding without diagnosing does not escape the medical device regulation. Without CE, we sell the contact and an alert to a human, with no health score. So: V1 paid for by the CCAS for connection and alerts; voice measurements collected under a research protocol (consent, clinical partner); V2 with CE marking.
 
-Sources du deuxième tour : https://pubmed.ncbi.nlm.nih.gov/14974624/ · https://pubmed.ncbi.nlm.nih.gov/20380611/ · https://www.eurekalert.org/news-releases/1052982 · https://pmc.ncbi.nlm.nih.gov/articles/PMC10529382 · https://drees.solidarites-sante.gouv.fr/sites/default/files/2025-04/CS24%20-%20Fiche%2024%20-%20La%20prise%20en%20charge%20des%20proth%C3%A8ses%20auditives%20%28MAJ%29_1.pdf · https://pmc.ncbi.nlm.nih.gov/articles/PMC9206187 · https://pmc.ncbi.nlm.nih.gov/articles/PMC2394670 · https://pubmed.ncbi.nlm.nih.gov/9264935/ · https://pmc.ncbi.nlm.nih.gov/articles/PMC10543920 · https://pubmed.ncbi.nlm.nih.gov/25633673/ · https://pubmed.ncbi.nlm.nih.gov/15574466/ · https://pmc.ncbi.nlm.nih.gov/articles/PMC3409931 · https://www.etsi.org/deliver/etsi_ts/126400_126499/126448/13.00.00_60/ts_126448v130000p.pdf · https://pure.mpg.de/rest/items/item_57675/component/file_57676/content · https://www.weka.fr/actualite/?p=216560 · https://www.banquedesterritoires.fr/les-ccas-pendant-la-canicule-une-mobilisation-massive-mais-sous-tension · https://www.grenoble.fr/uploads/Presse/pse_fichier/93/646_218_canicule-automate-d-appel.pdf · https://www.boamp.fr/telechargements/FILES/PDF/2025/07/25-77102.pdf · https://gironde.generations-mouvement.org/wp-content/uploads/2026/03/Info-Tarifaires-Activzen.pdf · https://demarche.numerique.gouv.fr/commencer/appel-a-manifestation-d-interet-prevention-et-lutt · https://www.actuia.com/actualite/ia-et-bien-vieillir-klesia-et-inco-devoilent-les-10-laureats-de-la-1ere-promotion-de-leur-programme-dacceleration/ · https://www.academie-medecine.fr/les-derives-du-100-sante/ · https://www.ordre.pharmacien.fr/les-communications/focus-sur/les-actualites/mon-bilan-prevention-generalisation-du-dispositif-en-janvier-2024 · https://www.clubic.com/actualite-562413-pour-seulement-30-euros-par-mois-cette-ia-donne-de-vos-nouvelles-a-vos-proches.html
+Second-round sources: https://pubmed.ncbi.nlm.nih.gov/14974624/ · https://pubmed.ncbi.nlm.nih.gov/20380611/ · https://www.eurekalert.org/news-releases/1052982 · https://pmc.ncbi.nlm.nih.gov/articles/PMC10529382 · https://drees.solidarites-sante.gouv.fr/sites/default/files/2025-04/CS24%20-%20Fiche%2024%20-%20La%20prise%20en%20charge%20des%20proth%C3%A8ses%20auditives%20%28MAJ%29_1.pdf · https://pmc.ncbi.nlm.nih.gov/articles/PMC9206187 · https://pmc.ncbi.nlm.nih.gov/articles/PMC2394670 · https://pubmed.ncbi.nlm.nih.gov/9264935/ · https://pmc.ncbi.nlm.nih.gov/articles/PMC10543920 · https://pubmed.ncbi.nlm.nih.gov/25633673/ · https://pubmed.ncbi.nlm.nih.gov/15574466/ · https://pmc.ncbi.nlm.nih.gov/articles/PMC3409931 · https://www.etsi.org/deliver/etsi_ts/126400_126499/126448/13.00.00_60/ts_126448v130000p.pdf · https://pure.mpg.de/rest/items/item_57675/component/file_57676/content · https://www.weka.fr/actualite/?p=216560 · https://www.banquedesterritoires.fr/les-ccas-pendant-la-canicule-une-mobilisation-massive-mais-sous-tension · https://www.grenoble.fr/uploads/Presse/pse_fichier/93/646_218_canicule-automate-d-appel.pdf · https://www.boamp.fr/telechargements/FILES/PDF/2025/07/25-77102.pdf · https://gironde.generations-mouvement.org/wp-content/uploads/2026/03/Info-Tarifaires-Activzen.pdf · https://demarche.numerique.gouv.fr/commencer/appel-a-manifestation-d-interet-prevention-et-lutt · https://www.actuia.com/actualite/ia-et-bien-vieillir-klesia-et-inco-devoilent-les-10-laureats-de-la-1ere-promotion-de-leur-programme-dacceleration/ · https://www.academie-medecine.fr/les-derives-du-100-sante/ · https://www.ordre.pharmacien.fr/les-communications/focus-sur/les-actualites/mon-bilan-prevention-generalisation-du-dispositif-en-janvier-2024 · https://www.clubic.com/actualite-562413-pour-seulement-30-euros-par-mois-cette-ia-donne-de-vos-nouvelles-a-vos-proches.html

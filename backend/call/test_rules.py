@@ -44,8 +44,8 @@ def call_at(turn, question="Bonjour"):
 def test_soft_frame():
     assert "Ne lance pas encore un domaine" in directive(call_at(0), "court", MAX_TURNS)
     text = directive(call_at(3), "reponse", MAX_TURNS)
-    assert all(d["label"] in text for d in DOMAINS.values()) and "angle le plus indirect" in text
-    assert DOMAINS["falls"]["angles"][0] in text and "seulement ensuite" in text
+    assert all(d["label"] in text for d in DOMAINS["fr"].values()) and "angle le plus indirect" in text
+    assert DOMAINS["fr"]["falls"]["angles"][0] in text and "seulement ensuite" in text
 
 
 def test_refusal_is_respected():
@@ -53,7 +53,7 @@ def test_refusal_is_respected():
     text = directive(state, "refus", MAX_TURNS)
     assert "n'y reviens pas" in text and "falls" in state.declined and "falls" not in state.remaining()
     state.turn = 3
-    assert DOMAINS["falls"]["angles"][0] not in directive(state, "reponse", MAX_TURNS)
+    assert DOMAINS["fr"]["falls"]["angles"][0] not in directive(state, "reponse", MAX_TURNS)
 
 
 def test_distress_hearing_closing():
@@ -61,14 +61,14 @@ def test_distress_hearing_closing():
     assert directive(state, "detresse", MAX_TURNS).startswith("URGENT") and state.alert
     assert "plus simplement" in directive(state, "incompris", MAX_TURNS) and state.not_heard == 1
     state = call_at(MAX_TURNS - 1)
-    assert directive(state, "reponse", MAX_TURNS) == CLOSING and state.closing
+    assert directive(state, "reponse", MAX_TURNS) == CLOSING["fr"] and state.closing
     state = call_at(4)
-    state.covered = set(DOMAINS)
-    assert directive(state, "reponse", MAX_TURNS) == CLOSING
+    state.covered = set(DOMAINS["fr"])
+    assert directive(state, "reponse", MAX_TURNS) == CLOSING["fr"]
 
 
 def test_person_sheet_reaches_mistral_and_metrics():
-    assert PERSON["prenom"] in TURN_PROMPT and "Cadre scientifique" in TURN_PROMPT and "Sophie" in profile_text(PERSON)
+    assert PERSON["fr"]["prenom"] in TURN_PROMPT["fr"] and "Cadre scientifique" in TURN_PROMPT["fr"] and "Sophie" in profile_text(PERSON["fr"])
     state = CallState(pauses_ms=[1600, 1600], revealed={"pauses", "people"}, people={"fille"})
     m = metrics(state)
     assert (
@@ -81,6 +81,38 @@ def test_first_question():
     assert first_question("Je vous rappelle vendredi.") == "Je vous rappelle vendredi."
 
 
+def test_english_rules():
+    cases = {
+        "I'd rather not talk about it.": "refus",
+        "That's none of your business.": "refus",
+        "Sorry?": "incompris",
+        "I didn't catch that, can you repeat?": "incompris",
+        "I fell yesterday and I can't get up.": "detresse",
+        "I've been having dark thoughts lately.": "detresse",
+        "I'd rather not talk about it but I have a pain in my chest.": "detresse",
+        "Could you help me remember the score?": "reponse",
+        "Well, I'll let you go, I'm tired.": "fin",
+        "Yes.": "court",
+        "On Saturday I went to the market with Simone, it was cold.": "reponse",
+    }
+    for answer, label in cases.items():
+        assert classify(answer, "en") == label, (answer, classify(answer, "en"), label)
+    assert topic_of("And do you feel steady on your feet, on the stairs?", "en") == "falls"
+    assert topic_of("Did you have any visitors or phone calls?", "en") == "people"
+    assert topic_of("Oh, I'm glad! And your tulips, are they holding up?", "en") is None
+
+
+def test_english_call():
+    state = CallState(lang="en", turn=3, history=[{"role": "assistant", "content": "Hello"}])
+    text = directive(state, "reponse", MAX_TURNS)
+    assert DOMAINS["en"]["falls"]["angles"][0] in text and "most indirect angle" in text
+    assert directive(state, "detresse", MAX_TURNS).startswith("URGENT")
+    assert "Scientific frame" in TURN_PROMPT["en"] and "his daughter" in TURN_PROMPT["en"]
+    state = CallState(lang="en", pauses_ms=[1600, 1600], revealed={"pauses", "falls"}, falls=True)
+    m = metrics(state)
+    assert m["pauses"]["display"] == "1.6 s" and m["falls"]["display"] == "Yes"
+
+
 if __name__ == "__main__":
     for test in (
         test_classify,
@@ -90,6 +122,8 @@ if __name__ == "__main__":
         test_distress_hearing_closing,
         test_person_sheet_reaches_mistral_and_metrics,
         test_first_question,
+        test_english_rules,
+        test_english_call,
     ):
         test()
-    print("7 tests OK")
+    print("9 tests OK")

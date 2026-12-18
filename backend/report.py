@@ -13,7 +13,33 @@ pdfmetrics.registerFont(TTFont("Arial-Bold", "/System/Library/Fonts/Supplemental
 
 INK, MUTED, LINE = HexColor("#1f1b16"), HexColor("#7a7166"), HexColor("#e6ddd0")
 GREEN, CORAL, AMBER = HexColor("#4a8a73"), HexColor("#d9623b"), HexColor("#d39a2e")
-STATUS = {"signal": (CORAL, "Signal"), "watch": (AMBER, "À surveiller"), "stable": (GREEN, "Stable")}
+STATUS = {"signal": CORAL, "watch": AMBER, "stable": GREEN}
+TEXT = {
+    "fr": dict(
+        status={"signal": "Signal", "watch": "À surveiller", "stable": "Stable"},
+        title="Compte rendu aiön - {name} Martin", kind="Compte rendu de suivi vocal", date="12 décembre · appel n°24",
+        to="À L'ATTENTION DU DR LEFÈVRE, MÉDECIN TRAITANT", person="{name} Martin, 78 ans",
+        context="Veuf, vit seul à Lyon · Hypertension traitée, diabète de type 2 · Amlodipine 5 mg, metformine 1 g · MMSE 28/30 (mars 2025)",
+        summary="SYNTHÈSE", indicators="Indicateurs vocaux",
+        indicators_hint="23 appels, 2 par semaine · zone verte = sa référence des 12 premières semaines",
+        heads=["Indicateur", "Référence", "Aujourd'hui", "12 semaines", "Statut"], since=" · sem. {w}",
+        suggestion="Suggestion",
+        suggestion_text="Proposer une évaluation cognitive (consultation mémoire). Ce document n'est pas un diagnostic : il signale une évolution par rapport aux habitudes de la personne, mesurée sur sa voix au fil des appels.",
+        footer="aiön · suivi vocal bihebdomadaire · données de démonstration",
+    ),
+    "en": dict(
+        status={"signal": "Signal", "watch": "Watch", "stable": "Stable"},
+        title="aiön report - {name} Martin", kind="Voice follow-up report", date="12 December · call no. 24",
+        to="FOR THE ATTENTION OF DR LEFÈVRE, GP", person="{name} Martin, 78",
+        context="Widowed, lives alone in Lyon · Treated hypertension, type 2 diabetes · Amlodipine 5 mg, metformin 1 g · MMSE 28/30 (March 2025)",
+        summary="SUMMARY", indicators="Voice indicators",
+        indicators_hint="23 calls, 2 a week · green zone = his baseline over the first 12 weeks",
+        heads=["Indicator", "Baseline", "Today", "12 weeks", "Status"], since=" · wk {w}",
+        suggestion="Suggestion",
+        suggestion_text="Consider a cognitive assessment (memory clinic). This document is not a diagnosis: it flags a change compared with the person's own habits, measured on their voice across calls.",
+        footer="aiön · twice-weekly voice follow-up · demo data",
+    ),
+}
 W, H = A4
 M = 20 * mm
 
@@ -58,10 +84,11 @@ def sparkline(c: Canvas, values: list[float], x: float, y: float, w: float, h: f
     c.circle(px(len(values) - 1), py(values[-1]), 1.6, stroke=0, fill=1)
 
 
-def build(name: str, summary: str, metrics: list[dict]) -> bytes:
+def build(name: str, summary: str, metrics: list[dict], lang: str = "fr") -> bytes:
+    t = TEXT[lang]
     buf = BytesIO()
     c = Canvas(buf, pagesize=A4)
-    c.setTitle(f"Compte rendu aiön - {name} Martin")
+    c.setTitle(t["title"].format(name=name))
 
     c.setFillColor(GREEN)
     c.rect(0, H - 9 * mm, W, 9 * mm, stroke=0, fill=1)
@@ -71,19 +98,19 @@ def build(name: str, summary: str, metrics: list[dict]) -> bytes:
     c.drawString(M, y, "aiön")
     c.setFont("Arial", 10)
     c.setFillColor(MUTED)
-    c.drawRightString(W - M, y + 6, "Compte rendu de suivi vocal")
-    c.drawRightString(W - M, y - 6, "12 décembre · appel n°24")
+    c.drawRightString(W - M, y + 6, t["kind"])
+    c.drawRightString(W - M, y - 6, t["date"])
 
     y -= 18 * mm
     c.setFillColor(MUTED)
     c.setFont("Arial", 9.5)
-    c.drawString(M, y, "À L'ATTENTION DU DR LEFÈVRE, MÉDECIN TRAITANT")
+    c.drawString(M, y, t["to"])
     y -= 9 * mm
     c.setFont("Arial", 18)
     c.setFillColor(INK)
-    c.drawString(M, y, f"{name} Martin, 78 ans")
+    c.drawString(M, y, t["person"].format(name=name))
     y -= 6 * mm
-    y = paragraph(c, "Veuf, vit seul à Lyon · Hypertension traitée, diabète de type 2 · Amlodipine 5 mg, metformine 1 g · MMSE 28/30 (mars 2025)", y, 9.5, MUTED)
+    y = paragraph(c, t["context"], y, 9.5, MUTED)
 
     y -= 6 * mm
     box_lines = wrap(summary, "Arial", 10.5, W - 2 * M - 12 * mm)
@@ -93,7 +120,7 @@ def build(name: str, summary: str, metrics: list[dict]) -> bytes:
     c.roundRect(M, y - box_h, W - 2 * M, box_h, 8, stroke=1, fill=1)
     c.setFillColor(CORAL)
     c.setFont("Arial-Bold", 9)
-    c.drawString(M + 6 * mm, y - 7 * mm, "SYNTHÈSE")
+    c.drawString(M + 6 * mm, y - 7 * mm, t["summary"])
     c.setFont("Arial", 10.5)
     c.setFillColor(INK)
     ty = y - 13 * mm
@@ -104,20 +131,20 @@ def build(name: str, summary: str, metrics: list[dict]) -> bytes:
 
     c.setFont("Arial-Bold", 11)
     c.setFillColor(INK)
-    c.drawString(M, y, "Indicateurs vocaux")
+    c.drawString(M, y, t["indicators"])
     c.setFont("Arial", 9)
     c.setFillColor(MUTED)
-    c.drawString(M + 38 * mm, y, "23 appels, 2 par semaine · zone verte = sa référence des 12 premières semaines")
+    c.drawString(M + 38 * mm, y, t["indicators_hint"])
     y -= 8 * mm
     cols = [M, M + 52 * mm, M + 78 * mm, M + 100 * mm, M + 136 * mm]
-    for x, head in zip(cols, ["Indicateur", "Référence", "Aujourd'hui", "12 semaines", "Statut"]):
+    for x, head in zip(cols, t["heads"]):
         c.drawString(x, y, head)
     y -= 3 * mm
     c.setStrokeColor(LINE)
     c.line(M, y, W - M, y)
     for m in metrics:
         y -= 9 * mm
-        color, label = STATUS[m["status"]]
+        color, label = STATUS[m["status"]], t["status"][m["status"]]
         c.setFont("Arial", 10)
         c.setFillColor(INK)
         c.drawString(cols[0], y, m["label"])
@@ -131,19 +158,19 @@ def build(name: str, summary: str, metrics: list[dict]) -> bytes:
         c.roundRect(cols[4], y - 2 * mm, 34 * mm, 6 * mm, 3 * mm, stroke=0, fill=1)
         c.setFillColor(white)
         c.setFont("Arial", 8)
-        c.drawCentredString(cols[4] + 17 * mm, y - 0.2 * mm, label + (f" · sem. {m['since']}" if m.get("since") else ""))
+        c.drawCentredString(cols[4] + 17 * mm, y - 0.2 * mm, label + (t["since"].format(w=m["since"]) if m.get("since") else ""))
         c.setStrokeColor(LINE)
         c.line(M, y - 4 * mm, W - M, y - 4 * mm)
 
     y -= 16 * mm
     c.setFont("Arial-Bold", 11)
     c.setFillColor(INK)
-    c.drawString(M, y, "Suggestion")
-    y = paragraph(c, "Proposer une évaluation cognitive (consultation mémoire). Ce document n'est pas un diagnostic : il signale une évolution par rapport aux habitudes de la personne, mesurée sur sa voix au fil des appels.", y - 6 * mm)
+    c.drawString(M, y, t["suggestion"])
+    y = paragraph(c, t["suggestion_text"], y - 6 * mm)
 
     c.setFont("Arial", 8)
     c.setFillColor(MUTED)
-    c.drawString(M, 12 * mm, "aiön · suivi vocal bihebdomadaire · données de démonstration")
+    c.drawString(M, 12 * mm, t["footer"])
     c.showPage()
     c.save()
     return buf.getvalue()

@@ -1,214 +1,214 @@
-# aiön : la solution technique, expliquée
+# aiön: the technical solution, explained
 
-*Hackathon Swanbase Longévité, décembre 2026. Équipe de 3.*
-
----
-
-## 1. Le problème, en une phrase
-
-En France, environ 300 000 personnes de plus de 75 ans vivent seules à la campagne, sans enfant à proximité. Quand leur mémoire, leur moral ou leur équilibre commencent à décliner, personne ne s'en aperçoit avant la chute ou le diagnostic tardif. Deux malades d'Alzheimer sur trois ne sont jamais diagnostiqués.
-
-## 2. Ce que fait aiön
-
-**Clara**, une voix au téléphone, appelle la personne deux fois par semaine. Pour la personne, c'est une conversation chaleureuse : ses tulipes, le match de rugby de son petit-fils, le marché avec sa voisine.
-
-Pour nous, chaque appel est **une mesure**. Pendant la conversation, aiön observe des signaux faibles dans trois domaines :
-
-- **mémoire et langage** : le déclin cognitif ;
-- **moral et lien social** : la dépression et l'isolement ;
-- **mobilité et fragilité** : le risque de chute.
-
-Chaque signal est comparé à **la normale de la personne elle-même**, pas à une moyenne de population. Quand plusieurs signaux s'écartent ensemble, aiön prévient un humain : la famille, le médecin ou la centrale de téléassistance. **aiön ne pose aucun diagnostic.**
+*Swanbase Longevity Hackathon, December 2026. Team of 3.*
 
 ---
 
-## 3. Entrées et sorties
+## 1. The problem, in one sentence
 
-### Ce qui entre (input)
+In France, 2.5 million people aged 60 and over feel lonely every day or almost (Petits Frères des Pauvres, 2025). When their memory, mood or balance starts to decline, nobody notices until the fall or the late diagnosis. Only about a third of the ~1.4 million people living with Alzheimer's or a related disease in France are diagnosed (Fondation Recherche Alzheimer / BVA, 2025).
 
-| Entrée | D'où elle vient |
+## 2. What aiön does
+
+**Clara**, a voice on the phone, calls the person twice a week. For the person, it is a warm conversation: their tulips, their grandson's rugby match, the market with their neighbour.
+
+For us, every call is **a measurement**. During the conversation, aiön watches for weak signals in three domains:
+
+- **memory and language**: cognitive decline;
+- **mood and social connection**: depression and isolation;
+- **mobility and frailty**: fall risk.
+
+Each signal is compared with **the person's own normal**, not with a population average. When several signals drift together, aiön alerts a human: the family, the doctor or the telecare monitoring center. **aiön makes no diagnosis.**
+
+---
+
+## 3. Inputs and outputs
+
+### What goes in (input)
+
+| Input | Where it comes from |
 |---|---|
-| **La voix de la personne**, pendant l'appel | Le micro : navigateur pour la démo, téléphone (Twilio) à terme |
-| **Une fiche de synthèse de la personne** | Un fichier JSON par personne : prénom, âge, entourage (« Sophie, sa fille, passe le dimanche »), habitudes, sujets qu'elle aime, sujets délicats, personne à prévenir |
-| **Les notes de l'appel précédent** | Ce que la personne a raconté la dernière fois, par exemple « Hugo avait un match samedi ». C'est la base du test de rappel. |
-| **Sa référence personnelle** | Ses valeurs habituelles, calculées sur ses premiers appels : pause moyenne de 0,8 s, environ 4 proches par semaine, 5 sorties par semaine… |
+| **The person's voice**, during the call | The microphone: browser for the demo, telephone (Twilio) eventually |
+| **A summary profile of the person** | One JSON file per person: first name, age, people around them ("Sophie, her daughter, comes by on Sundays"), habits, topics they like, sensitive topics, person to notify |
+| **Notes from the previous call** | What the person talked about last time, for example "Hugo had a match on Saturday". This is the basis of the recall test. |
+| **Their personal baseline** | Their usual values, computed over their first calls: average pause of 0.8 s, about 4 close contacts per week, 5 outings per week… |
 
-### Ce qui sort (output)
+### What comes out (output)
 
-| Sortie | Pour qui |
+| Output | For whom |
 |---|---|
-| **Une conversation naturelle**, en voix de synthèse française | La personne âgée |
-| **7 indicateurs mis à jour** après chaque réponse, avec leur statut (stable / à surveiller / signal) | Le tableau de bord |
-| **Une synthèse en langage simple** (« Depuis un mois, Robert cherche davantage ses mots et sort moins… ») | La famille, la centrale |
-| **Un SMS prêt à envoyer** au proche | La famille |
-| **Un compte rendu PDF pour le médecin traitant** : antécédents, synthèse, tableau des indicateurs avec mini-courbes et zone de normalité | Le médecin |
-| **Une alerte immédiate** si la personne évoque une détresse (« je suis tombé et je n'arrive pas à me relever », « envie d'en finir ») | La famille, la centrale |
+| **A natural conversation**, in a synthetic French voice | The older person |
+| **7 indicators updated** after each answer, with their status (stable / to watch / signal) | The dashboard |
+| **A plain-language summary** ("Over the past month, Robert has been searching for his words more and going out less…") | The family, the monitoring center |
+| **A text message ready to send** to the relative | The family |
+| **A PDF report for the GP**: medical history, summary, table of indicators with mini-curves and normal range | The doctor |
+| **An immediate alert** if the person mentions distress ("I fell and I can't get up", "I want to end it all") | The family, the monitoring center |
 
 ---
 
-## 4. Comment ça marche, concrètement : un tour de parole
+## 4. How it works, concretely: one conversational turn
 
-Voici ce qui se passe entre le moment où Robert parle et le moment où Clara lui répond.
+Here is what happens between the moment Robert speaks and the moment Clara answers him.
 
 ```
- Robert parle
+ Robert speaks
      │
      ▼
- [Navigateur] détection de fin de phrase (VAD) + mesure des pauses
-     │  audio + durées des pauses
+ [Browser] end-of-sentence detection (VAD) + pause measurement
+     │  audio + pause durations
      ▼
- [Serveur] Transcription (Voxtral, Mistral)  ──►  texte de la réponse
+ [Server] Transcription (Voxtral, Mistral)  ──►  text of the answer
      │
-     ├──────────────────────────────┐   (en parallèle)
-     ▼                              ▼
- [Règles fixes] lisent la réponse   [Extraction] Mistral lit la réponse
- détresse ? refus ? pas entendu ?   et remplit une fiche structurée :
- fin d'appel ?  → consigne du tour  humeur, proches cités, sorties,
-     │                              rappel, chute, sujets couverts
-     ▼                              │
- [Mistral] écrit la réplique         ▼
- de Clara, mot à mot (streaming)    [Calcul] indicateurs vs référence
-     │                              │
-     ▼                              ▼
- [Gradium] voix de synthèse         [Tableau de bord] les cartes
- en streaming                       s'allument, les courbes zooment
+     ├──────────────────────────────────┐   (in parallel)
+     ▼                                  ▼
+ [Fixed rules] read the answer          [Extraction] Mistral reads the answer
+ distress? refusal? not heard?          and fills in a structured record:
+ end of call?  → turn instruction       mood, people mentioned, outings,
+     │                                  recall, fall, topics covered
+     ▼                                  │
+ [Mistral] writes Clara's line          ▼
+ word by word (streaming)               [Calculation] indicators vs baseline
+     │                                  │
+     ▼                                  ▼
+ [Gradium] synthetic voice              [Dashboard] the cards
+ in streaming                           light up, the curves zoom in
      │
      ▼
- Clara répond (premier son ≈ 1 s après la fin de la transcription)
+ Clara answers (first sound ≈ 1 s after the end of transcription)
 ```
 
-### Étape par étape
+### Step by step
 
-1. **Écoute et fin de phrase.** Le navigateur mesure le volume du micro toutes les 50 ms. Il considère que Robert a fini quand il s'est tu pendant 1,4 s. Au passage, il note **chaque silence de plus de 250 ms** à l'intérieur de sa réponse : ce sont les « pauses », notre marqueur principal.
-2. **Transcription.** L'audio part au serveur, qui le transcrit avec Voxtral (Mistral).
-3. **Analyse et réponse, en parallèle.** Deux traitements partent en même temps pour gagner du temps :
-   - l'**extraction** : un appel Mistral à sortie strictement structurée (JSON imposé) transforme la phrase en données. Exemple : « Elle m'a appelé. Sinon… pas grand monde. » devient `people: ["fille"]`, `mood: "low"` ;
-   - la **réponse de Clara** : Mistral écrit sa réplique, guidé par la fiche de la personne, un cadre scientifique et une consigne du tour (voir plus bas).
-4. **Voix.** La réplique part mot à mot vers Gradium, qui renvoie l'audio en continu. Clara commence donc à parler avant d'avoir fini d'écrire sa phrase.
-5. **Tableau de bord.** Les indicateurs concernés s'allument, et leur courbe zoome sur les 3 dernières semaines pour montrer l'écart du jour.
+1. **Listening and end of sentence.** The browser measures the microphone volume every 50 ms. It considers that Robert has finished when he has been silent for 1.4 s. Along the way, it records **every silence longer than 250 ms** within his answer: these are the "pauses", our main marker.
+2. **Transcription.** The audio goes to the server, which transcribes it with Voxtral (Mistral).
+3. **Analysis and reply, in parallel.** Two processes start at the same time to save time:
+   - **extraction**: a Mistral call with strictly structured output (enforced JSON) turns the sentence into data. Example: "She called me. Other than that… not many people." becomes `people: ["daughter"]`, `mood: "low"`;
+   - **Clara's reply**: Mistral writes her line, guided by the person's profile, a scientific framework and a turn instruction (see below).
+4. **Voice.** The line is sent word by word to Gradium, which streams the audio back. So Clara starts speaking before she has finished writing her sentence.
+5. **Dashboard.** The relevant indicators light up, and their curve zooms in on the last 3 weeks to show the day's deviation.
 
-### Le « cerveau » de la conversation : un programme, pas un questionnaire
+### The "brain" of the conversation: a program, not a questionnaire
 
-Un appel suit un **agenda de 5 sujets** : le quotidien et les sorties, un souvenir de l'appel précédent, le moral, les proches, l'équilibre et les chutes. Mais Clara ne les pose pas comme une liste. À chaque tour :
+A call follows an **agenda of 5 topics**: daily life and outings, a memory from the previous call, mood, close contacts, balance and falls. But Clara does not ask them like a list. At each turn:
 
-- une **couche de règles déterministes**, du code classique et pas l'IA, lit la réponse et décide la consigne :
-  - « *détresse* » : on arrête tout et on prévient ;
-  - « *refus* » : on respecte et on change de sujet ;
-  - « *pas entendu* » : on répète plus simplement ;
-  - « *récit* » : on rebondit sur ce qu'il raconte, sans changer de sujet ;
-  - sinon : on aborde le prochain sujet restant, **par l'angle le plus indirect** (« vous êtes bien stable dans les escaliers ? » avant « vous êtes tombé ? ») ;
-- un sujet n'est marqué « couvert » que si la réponse apporte vraiment l'information. Pour **les chutes**, il faut une question directe : c'est un sujet de sécurité, on ne le déduit jamais ;
-- **une seule question par réplique** : le code coupe tout ce qui suit le premier point d'interrogation ;
-- l'appel se conclut tout seul quand tous les sujets sont couverts, ou au bout de 9 échanges.
+- a **layer of deterministic rules**, classic code and not AI, reads the answer and decides the instruction:
+  - "*distress*": we stop everything and alert;
+  - "*refusal*": we respect it and change the subject;
+  - "*not heard*": we repeat more simply;
+  - "*story*": we follow up on what he is telling, without changing the subject;
+  - otherwise: we bring up the next remaining topic, **from the most indirect angle** ("are you steady on the stairs?" before "have you fallen?");
+- a topic is only marked "covered" if the answer actually provides the information. For **falls**, a direct question is required: it is a safety topic, we never infer it;
+- **only one question per line**: the code cuts everything after the first question mark;
+- the call wraps up on its own when all topics are covered, or after 9 exchanges.
 
-**Pourquoi des règles fixes en plus de l'IA ?** Parce que tout ce qui touche à la sécurité (détresse, chute, refus) doit être **prévisible et testable**. Ces règles ont leurs propres tests automatiques. L'IA s'occupe de ce qu'elle fait bien : une conversation naturelle.
+**Why fixed rules on top of the AI?** Because everything related to safety (distress, falls, refusal) must be **predictable and testable**. These rules have their own automated tests. The AI handles what it does well: a natural conversation.
 
 ---
 
-## 5. Les 7 signaux, et comment on les mesure
+## 5. The 7 signals, and how we measure them
 
-| Domaine | Signal | Comment il est mesuré | Ce qui le justifie |
+| Domain | Signal | How it is measured | What justifies it |
 |---|---|---|---|
-| Mémoire & langage | **Pauses en parlant** | **Mesure acoustique** : durée des silences de plus de 250 ms dans la réponse | Le marqueur le plus constant au stade léger (méta-analyse 2026 : d = 0,62) |
-| Mémoire & langage | **Richesse du vocabulaire** | **Calcul sur le texte** : nombre de mots différents / nombre de mots, comparé à sa référence | Revue de 51 études (2024) |
-| Mémoire & langage | **Rappel de l'appel précédent** | On demande des nouvelles d'un événement raconté la dernière fois, sans donner aucun détail. L'IA classe la réponse : se souvient / vague / oublié | L'oubli sur plusieurs jours est un changement précoce |
-| Moral & lien social | **Moral exprimé** | Classé par l'IA à partir de ce qu'il dit (positif / neutre / bas) | Questions validées de dépression du sujet âgé |
-| Moral & lien social | **Proches mentionnés** | L'IA liste les personnes vues ou appelées | Échelle de solitude conçue pour le téléphone |
-| Mobilité & fragilité | **Sorties dans la semaine** | Estimées par l'IA à partir du récit | Comparé à sa propre référence |
-| Mobilité & fragilité | **Chute ou vertige** | Question directe en fin d'appel si besoin | 3 questions clés STEADI |
+| Memory & language | **Pauses while speaking** | **Acoustic measurement**: duration of silences longer than 250 ms in the answer | The most consistent marker at the mild stage (2026 meta-analysis: d = 0.62) |
+| Memory & language | **Vocabulary richness** | **Computed on the text**: number of distinct words / number of words, compared with their baseline | Review of 51 studies (2024) |
+| Memory & language | **Recall of the previous call** | We ask for news about an event mentioned last time, without giving any detail. The AI classifies the answer: remembers / vague / forgotten | Forgetting over several days is an early change |
+| Mood & social connection | **Expressed mood** | Classified by the AI from what he says (positive / neutral / low) | Validated geriatric depression questions |
+| Mood & social connection | **Close contacts mentioned** | The AI lists the people seen or called | Loneliness scale designed for the telephone |
+| Mobility & frailty | **Outings during the week** | Estimated by the AI from the account | Compared with their own baseline |
+| Mobility & frailty | **Fall or dizziness** | Direct question at the end of the call if needed | 3 STEADI key questions |
 
-**Ce qu'on dit honnêtement :**
-- deux signaux sont **mesurés** (pauses, vocabulaire) ;
-- les cinq autres sont **extraits par l'IA** de ce que la personne raconte ;
-- le « moral » est lu dans les mots, pas dans le ton de la voix. On évite le terme « reconnaissance des émotions », que l'AI Act européen classe à haut risque.
+**What we say honestly:**
+- two signals are **measured** (pauses, vocabulary);
+- the other five are **extracted by the AI** from what the person says;
+- "mood" is read from the words, not from the tone of voice. We avoid the term "emotion recognition", which the EU AI Act classifies as high risk.
 
-### La référence personnelle (« n-of-1 »)
+### The personal baseline ("n-of-1")
 
-On ne compare pas Robert à « un homme de 78 ans moyen » : on le compare **à lui-même**.
+We do not compare Robert with "an average 78-year-old man": we compare him **with himself**.
 
-- **La référence** : ses 12 premiers points de mesure définissent sa zone de normalité.
-- **Une dérive** est signalée quand **deux mesures consécutives** sortent de cette zone. Une seule mauvaise journée ne déclenche rien.
-- **Sur le tableau de bord**, les trois domaines sont superposés sur un même graphique. Chacun est exprimé en « nombre d'écarts-types par rapport à sa normale », lissé sur 3 points. C'est ce qui permet de voir que **trois signaux s'écartent ensemble** : c'est ça le vrai signal, pas un indicateur isolé.
+- **The baseline**: his first 12 data points define his normal range.
+- **A drift** is flagged when **two consecutive measurements** fall outside this range. A single bad day triggers nothing.
+- **On the dashboard**, the three domains are overlaid on the same chart. Each is expressed as "number of standard deviations from his normal", smoothed over 3 points. This is what makes it possible to see that **three signals drift together**: that is the real signal, not an isolated indicator.
 
 ---
 
-## 6. La stack
+## 6. The stack
 
-| Brique | Techno | Pourquoi |
+| Component | Tech | Why |
 |---|---|---|
-| Interface | **Next.js 16 + React 19 + Tailwind 4** | Rapide à construire, animations fluides (courbes qui se dessinent, zoom) |
-| Orbe animée | **Canvas HTML**, 720 points sur une sphère | Elle réagit au volume de la voix en temps réel |
-| Serveur | **Python, FastAPI**, WebSocket pour l'appel | Un seul canal bidirectionnel pour l'audio et le texte |
-| Transcription | **Voxtral** (Mistral) | Français, européen |
-| Raisonnement | **Mistral** : `mistral-small` pendant l'appel (vitesse), `mistral-medium` pour le reste | Acteur français : argument RGPD pour la santé |
-| Voix | **Gradium** (TTS en streaming, voix française « Tiphaine ») | Beaucoup moins robotique, premier son en environ 0,1 s |
-| Compte rendu médecin | **reportlab** (PDF généré côté serveur) | Un vrai PDF, pas une impression de page web |
-| Téléphone (à venir) | **Twilio** | Appeler un vrai numéro fixe |
+| Interface | **Next.js 16 + React 19 + Tailwind 4** | Fast to build, smooth animations (curves that draw themselves, zoom) |
+| Animated orb | **HTML Canvas**, 720 points on a sphere | It reacts to the voice volume in real time |
+| Server | **Python, FastAPI**, WebSocket for the call | A single bidirectional channel for audio and text |
+| Transcription | **Voxtral** (Mistral) | French, European |
+| Reasoning | **Mistral**: `mistral-small` during the call (speed), `mistral-medium` for the rest | French company: a GDPR argument for health |
+| Voice | **Gradium** (streaming TTS, French voice "Tiphaine") | Much less robotic, first sound in about 0.1 s |
+| Doctor's report | **reportlab** (PDF generated server-side) | A real PDF, not a printed web page |
+| Telephone (coming) | **Twilio** | Call a real landline number |
 
-### Quelques chiffres mesurés
-- **Premier son de Clara** : environ 1 s après la transcription. Un tour complet prend 3 à 5 s.
-- **Blanc entre deux phrases de Clara** : 0,3 s, contre 1,5 s avant optimisation (voir plus bas).
-- **Coût de développement total** en IA (Mistral) : environ **1,20 $** pour tout le hackathon. L'offre gratuite de Gradium suffit.
-- **Coût estimé par appel** : quelques centimes.
-
----
-
-## 7. Comment on a développé
-
-### L'organisation
-- Une **équipe de 3**, avec un rôle « crédibilité médicale » : choisir les signaux, sourcer chaque affirmation, et savoir ce qu'on n'a **pas** le droit de dire.
-- Un **travail de recherche** en parallèle du code : littérature voix et Alzheimer, règles de solidité statistique, marché français. Chaque chiffre du pitch est noté selon sa source : texte complet lu, résumé seulement, ou calcul de notre part.
-- **Du code écrit avec Claude Code**, un agent de programmation, en mode « eval-first » : on fixe d'abord ce qu'on veut mesurer, puis on code.
-
-### Le parcours
-1. **Première idée**, abandonnée : « Sentinel », qui lisait l'historique des prises de sang pour repérer des maladies silencieuses (rein, foie, prédiabète). Le problème était réel, mais la démo était moins forte et l'usage moins quotidien. On a pivoté vers la voix, où **le canal (un appel) est aussi l'intervention (le lien social)**.
-2. **Le pipeline vocal** : micro, transcription, Mistral, voix. D'abord la voix Voxtral de Mistral, puis Gradium, beaucoup plus naturelle.
-3. **La conversation** : au début, Clara enchaînait les questions comme un formulaire. On a ajouté les notes de l'appel précédent, un agenda, des relances sur ce que dit la personne, puis la couche de règles de sécurité.
-4. **Le tableau de bord**, puis la page de décisions : SMS, PDF médecin, prise de rendez-vous.
-5. **Une démo enregistrée** en secours, pour ne jamais dépendre du wifi le jour J. Le script est « joué » par deux voix de synthèse (Clara et une voix d'homme pour Robert), avec des pauses réalistes insérées.
-
-### Comment on a testé
-- **Un faux Robert joué par une IA** : un second modèle Mistral joue Robert avec un scénario (il a oublié le match, il a eu un vertige mardi, il refuse de parler de sa santé…). On fait tourner des appels entiers et on vérifie que Clara pose bien la question de la chute, respecte un refus, ne repose pas une question déjà répondue.
-- **Des tests automatiques** sur les règles de sécurité (détresse, refus, fin d'appel, une question par tour).
-- **Un navigateur automatisé** (Chrome sans écran, son coupé) qui joue la démo de bout en bout et prend des captures d'écran à des moments précis, pour vérifier la mise en page.
-- **Des mesures audio** : par exemple la longueur des silences dans la voix générée.
-
-### Trois bugs instructifs
-1. **Les silences entre les phrases.** Pour faire parler Clara vite, on « forçait » la voix de synthèse après chaque phrase. Résultat : Gradium terminait chaque phrase comme une fin de prise de parole, avec 1 à 1,5 s de silence. En envoyant le texte en continu, on est passés à 0,3 s.
-2. **Le micro qui s'ouvrait trop tôt.** On ouvrait le micro dès que la voix de Clara se taisait 0,2 s. Mais une virgule fait parfois 0,25 s de blanc… Correction : comme on reçoit tout l'audio avant de le jouer, on calcule **exactement** quand tombe son dernier mot.
-3. **Les fausses pauses de la démo.** La voix de synthèse ajoute du silence au début et à la fin de chaque phrase. Robert semblait faire 2,6 s de pause au lieu de 1,1 s. On a découpé ces silences avant de mesurer.
-
-### Garde-fous
-- **Budget plafonné dans le code** : au-delà d'un montant fixé, les appels à Mistral s'arrêtent d'eux-mêmes.
-- **Les clés d'API** ne sont jamais écrites dans le code ni partagées.
-- **Aucune vraie donnée de santé** : Robert et son historique sont fictifs.
+### A few measured figures
+- **Clara's first sound**: about 1 s after transcription. A full turn takes 3 to 5 s.
+- **Gap between two of Clara's sentences**: 0.3 s, versus 1.5 s before optimization (see below).
+- **Total development cost** in AI (Mistral): **under $2** for the whole hackathon. Gradium's free tier is enough.
+- **Estimated cost per call**: a few cents.
 
 ---
 
-## 8. Limites, et ce qu'il reste à faire
+## 7. How we built it
 
-**Ce qui est vrai aujourd'hui :**
-- l'appel live fonctionne, dans le navigateur, avec un micro ;
-- les 12 semaines d'historique de Robert sont **synthétiques**, générées pour la démo ;
-- **aucune validation clinique** : on ne donne aucun chiffre de précision pour aiön. Les chiffres scientifiques viennent de la littérature.
+### The organization
+- A **team of 3**, with a "medical credibility" role: choosing the signals, sourcing every claim, and knowing what we are **not** allowed to say.
+- **Research work** in parallel with the code: literature on voice and Alzheimer's, rules for statistical robustness, the French market. Every figure in the pitch is tagged by its source: full text read, abstract only, or our own calculation.
+- **Code written with Claude Code**, a coding agent, in "eval-first" mode: we first set what we want to measure, then we code.
 
-**La suite :**
-1. **Twilio** pour appeler de vrais numéros de téléphone fixe.
-2. **Des micro-tâches standardisées** dans chaque appel : par exemple « citez le plus d'animaux possible en 60 s », et un rappel de 3 éléments d'un appel à l'autre. La littérature montre que la conversation libre seule est trop variable d'une séance à l'autre pour une mesure fiable.
-3. **Des alertes calculées sur plusieurs appels** (moyennes glissantes), avec un taux de fausses alertes réglé par simulation : au plus 0,25 par personne et par an.
-4. **Un pilote** de 200 à 500 seniors avec un opérateur de téléassistance. On y mesure le décroché, la rétention à 3 mois et les alertes jugées utiles.
-5. **Le réglementaire** :
-   - V1 = appel de convivialité plus alerte à un humain, sans promesse médicale ;
-   - V2 = module de repérage cognitif avec marquage CE (dispositif médical), construit sur les données des pilotes ;
-   - hébergement certifié pour les données de santé (HDS).
+### The journey
+1. **First idea**, abandoned: "Sentinel", which read blood test history to spot silent diseases (kidney, liver, prediabetes). The problem was real, but the demo was weaker and the use less frequent. We pivoted to voice, where **the channel (a call) is also the intervention (social connection)**.
+2. **The voice pipeline**: microphone, transcription, Mistral, voice. First Mistral's Voxtral voice, then Gradium, much more natural.
+3. **The conversation**: at first, Clara fired off questions like a form. We added notes from the previous call, an agenda, follow-ups on what the person says, then the safety rules layer.
+4. **The dashboard**, then the decisions page: text message, doctor PDF, appointment booking.
+5. **A recorded demo** as a backup, so we never depend on the wifi on the day. The script is "performed" by two synthetic voices (Clara and a male voice for Robert), with realistic pauses inserted.
+
+### How we tested
+- **A fake Robert played by an AI**: a second Mistral model plays Robert with a scenario (he forgot the match, he had a dizzy spell on Tuesday, he refuses to talk about his health…). We run entire calls and check that Clara does ask the fall question, respects a refusal, and does not re-ask a question already answered.
+- **Automated tests** on the safety rules (distress, refusal, end of call, one question per turn).
+- **An automated browser** (headless Chrome, sound muted) that plays the demo end to end and takes screenshots at specific moments, to check the layout.
+- **Audio measurements**: for example the length of the silences in the generated voice.
+
+### Three instructive bugs
+1. **The silences between sentences.** To make Clara speak fast, we "flushed" the synthetic voice after each sentence. Result: Gradium ended each sentence as if it were the end of a turn, with 1 to 1.5 s of silence. By streaming the text continuously, we got down to 0.3 s.
+2. **The microphone that opened too early.** We opened the microphone as soon as Clara's voice went quiet for 0.2 s. But a comma sometimes makes 0.25 s of silence… Fix: since we receive all the audio before playing it, we compute **exactly** when her last word falls.
+3. **The demo's fake pauses.** The synthetic voice adds silence at the start and end of each sentence. Robert seemed to pause for 2.6 s instead of 1.1 s. We trimmed these silences before measuring.
+
+### Safeguards
+- **Budget capped in the code**: beyond a set amount, calls to Mistral stop on their own.
+- **API keys** are never written in the code or shared.
+- **No real health data**: Robert and his history are fictional.
 
 ---
 
-## 9. Le modèle, en bref
+## 8. Limitations, and what remains to be done
 
-- **Client** : les opérateurs de téléassistance (Présence Verte, Filien ADMR, Vitaris…), qui suivent déjà environ 600 000 seniors. Le marché est concentré : 5 groupes font plus de 70 % des abonnements.
-- **Utilisateur** : la personne âgée isolée, comme Robert.
-- **Bénéficiaire de l'alerte** : la famille et la centrale de téléassistance.
-- **Prix visé** : 8 € par senior et par mois vendu à l'opérateur, contre 26 €/mois pour une option à capteurs qui vise le même besoin.
+**What is true today:**
+- the live call works, in the browser, with a microphone;
+- Robert's 12 weeks of history are **synthetic**, generated for the demo;
+- **no clinical validation**: we give no accuracy figure for aiön. The scientific figures come from the literature.
 
-*Le dépôt : `github.com/gconcordel/hackathon-swanbase-longevity`.*
+**Next steps:**
+1. **Twilio** to call real landline numbers.
+2. **Standardized micro-tasks** in each call: for example "name as many animals as you can in 60 s", and recall of 3 items from one call to the next. The literature shows that free conversation alone is too variable from one session to another for reliable measurement.
+3. **Alerts computed over several calls** (moving averages), with a false-alert rate tuned by simulation: at most 0.25 per person per year.
+4. **A pilot** with 200 to 500 seniors with a telecare operator. We measure pick-up rate, 3-month retention and alerts judged useful.
+5. **Regulatory**:
+   - V1 = friendly check-in call plus alert to a human, with no medical promise;
+   - V2 = cognitive screening module with CE marking (medical device), built on pilot data;
+   - certified hosting for health data (HDS).
+
+---
+
+## 9. The model, in brief
+
+- **Customer**: telecare operators (Présence Verte, Filien ADMR, Vitaris…), which already monitor about 600,000 seniors. The market is concentrated: 5 groups account for more than 70% of subscriptions.
+- **User**: the isolated older person, like Robert.
+- **Recipient of the alert**: the family and the telecare monitoring center.
+- **Target price**: €8 per senior per month sold to the operator, versus €26/month for a sensor-based option that targets the same need.
+
+*The repo: `github.com/gconcordel/hackathon-swanbase-longevity`.*

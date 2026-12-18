@@ -22,6 +22,7 @@ MISTRAL_BUDGET_USD = 30.0
 # Gradium free plan (no card): 1,500 characters per TTS session, so one session per agent turn.
 GRADIUM_API_KEY = os.getenv("GRADIUM_API_KEY", "")
 GRADIUM_VOICE = "0fvH6XAKvA748v2v"  # Tiphaine, French flagship voice
+GRADIUM_VOICES = {"fr": GRADIUM_VOICE, "en": "4E45q0XDPBKgotfA"}  # Laurel, soft and patient English voice made for support calls
 SEED = 42
 
 DATA_OUT = ROOT / "backend" / "data" / "out"

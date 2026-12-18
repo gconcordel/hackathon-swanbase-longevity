@@ -20,12 +20,12 @@ TTS_URL = f"wss://api.mistral.ai/v1/audio/speech/realtime?model={config.MISTRAL_
 mistral = Mistral(api_key=config.MISTRAL_API_KEY)
 
 
-async def transcribe(audio: bytes, filename: str = "clip.webm") -> str:
+async def transcribe(audio: bytes, filename: str = "clip.webm", language: str = "fr") -> str:
     charge(STT_USD_PER_CALL)
     result = await mistral.audio.transcriptions.complete_async(
         model=config.MISTRAL_STT_MODEL,
         file={"file_name": filename, "content": audio},
-        language="fr",
+        language=language,
         context_bias=MEDICAL_VOCABULARY,
     )
     return result.text.strip()
@@ -82,9 +82,10 @@ GRADIUM_URL = "wss://api.gradium.ai/api/speech/tts"
 class GradiumSpeech:
     """Same interface as SpeechStream, so the frontend keeps receiving float32 mono 24 kHz PCM."""
 
-    def __init__(self, on_audio: Callable[[bytes], Awaitable[None]], voice: str = config.GRADIUM_VOICE):
+    def __init__(self, on_audio: Callable[[bytes], Awaitable[None]], voice: str = config.GRADIUM_VOICE, lang: str = "fr"):
         self.on_audio = on_audio
         self.voice = voice
+        self.aion = "aïe-onne" if lang == "fr" else "eye-on"  # spelled so the TTS says the brand name right
         self.ws = None
         self.receiver = None
 
@@ -109,7 +110,7 @@ class GradiumSpeech:
                 break
 
     async def say(self, text: str):
-        text = text.replace("aiön", "aïe-onne").replace("Aiön", "Aïe-onne").strip()
+        text = text.replace("aiön", self.aion).replace("Aiön", self.aion.capitalize()).strip()
         if text:
             await self.ws.send(json.dumps({"type": "text", "text": text}))
 
@@ -122,7 +123,7 @@ class GradiumSpeech:
         await self.ws.close()
 
 
-def speech(on_audio: Callable[[bytes], Awaitable[None]], mistral_voice: str = config.MISTRAL_TTS_VOICE):
+def speech(on_audio: Callable[[bytes], Awaitable[None]], mistral_voice: str = config.MISTRAL_TTS_VOICE, lang: str = "fr"):
     if config.GRADIUM_API_KEY:
-        return GradiumSpeech(on_audio)
+        return GradiumSpeech(on_audio, voice=config.GRADIUM_VOICES[lang], lang=lang)
     return SpeechStream(on_audio, voice=mistral_voice)

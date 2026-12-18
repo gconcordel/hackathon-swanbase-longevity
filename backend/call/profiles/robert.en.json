@@ -1,0 +1,33 @@
+{
+  "id": "robert",
+  "prenom": "Robert",
+  "age": 78,
+  "situation": "A widower, he lives alone in Lyon.",
+  "entourage": [
+    {"nom": "Sophie", "lien": "his daughter", "note": "comes round on Sundays"},
+    {"nom": "Hugo", "lien": "his grandson, 14", "note": "plays rugby"},
+    {"nom": "Simone", "lien": "his neighbour", "note": "goes to the market with him on Saturday mornings"}
+  ],
+  "habitudes": ["the Saturday morning market with Simone", "gardening, especially his tulips", "Sophie's visit on Sundays"],
+  "aime_parler_de": ["his garden", "Hugo and rugby", "the market"],
+  "sujets_delicats": ["his health: he does not like being asked about it directly"],
+  "a_prevenir": "his daughter Sophie",
+  "appels": "Tuesday and Friday",
+  "dernier_appel": {
+    "jour": "last Friday",
+    "notes": [
+      "His grandson Hugo, 14, was due to play an important rugby match on Saturday. Robert was proud of him.",
+      "He was going to the market on Saturday morning with his neighbour Simone.",
+      "His daughter Sophie usually comes round on Sundays.",
+      "He gardens: he had just planted tulip bulbs."
+    ]
+  },
+  "a_rappeler": "Hugo's rugby match on Saturday",
+  "reference": {
+    "appels_mesures": 23,
+    "pause_moyenne_s": 0.8,
+    "vocabulaire_ttr": 0.78,
+    "proches_par_semaine": 4,
+    "sorties_par_semaine": 5
+  }
+}

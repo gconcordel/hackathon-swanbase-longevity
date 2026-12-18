@@ -1,105 +1,107 @@
-# Conversations à relire (crédibilité médicale)
+# Conversations to review (medical credibility)
 
-## P-HERO — Vraie baisse rénale lente + créatine récente
+_Translated from the original French test conversations._
 
-**aiön :** Bonjour, je suis aiön. Je vois que vos reins montrent une baisse régulière depuis quelques années.  
+## P-HERO — Real slow kidney decline + recent creatine
 
-**Patient :** Non, je n'ai rien remarqué, je me sens bien.  
-**aiön :** Est-ce que vous prenez de la créatine ou des compléments protéinés ?  
-_outils : focus:egfr_  
+**aiön:** Hello, I'm aiön. I can see that your kidneys have been showing a steady decline for a few years.  
 
-**Patient :** Oui, je prends de la créatine depuis l'année dernière pour la salle de sport.  
-**aiön :** La créatine peut fausser le dernier résultat, mais ça n'explique pas la baisse sur plusieurs années.  
-_outils : context:creatine_  
+**Patient:** No, I haven't noticed anything, I feel fine.  
+**aiön:** Do you take creatine or protein supplements?  
+_tools: focus:egfr_  
 
-**Patient :** Non, pas d'anti-inflammatoires.  
-**aiön :** Est-ce que vous faites du sport intensif juste avant vos prises de sang ?  
+**Patient:** Yes, I've been taking creatine since last year for the gym.  
+**aiön:** Creatine can skew the latest result, but it doesn't explain the decline over several years.  
+_tools: context:creatine_  
 
-**Patient :** D'accord, préparez la lettre pour mon médecin.  
-**aiön :** La lettre est à l'écran. Vous pourrez la montrer à votre médecin.  
-_outils : letter_  
+**Patient:** No, no anti-inflammatories.  
+**aiön:** Do you do intense exercise right before your blood tests?  
 
-_Alertes finales : [('rein', 'forte', 'declin_progressif')]_
+**Patient:** OK, prepare the letter for my doctor.  
+**aiön:** The letter is on the screen. You can show it to your doctor.  
+_tools: letter_  
 
-<details><summary>Lettre générée</summary>
+_Final alerts: [('kidney', 'strong', 'progressive_decline')]_
 
-```
-Paris, le 12/12/2026
-
-Docteur,
-
-aiön a analysé 8 bilans biologiques de votre patient(e) (2018–2025), en comparant chaque marqueur à sa propre trajectoire plutôt qu'aux seules normes de laboratoire.
-
-• Signal rein (forte) : DFG estimé à 67.3, pente de -5.2 mL/min/1,73 m²/an.
-  Projection linéaire du DFG sous 60 mL/min/1,73m² : 2026-09.
-  Contexte : Le contexte déclaré peut gonfler le dernier bilan, mais pas la baisse progressive sur plusieurs années.
-  Examen de confirmation suggéré : rapport albumine/créatinine urinaire (RAC) et contrôle du DFG dans 3 mois ; dosage de la cystatine C (non influencée par la masse musculaire ni la créatine).
-
-Contexte déclaré par le patient : supplémentation en créatine.
-
-Ces éléments sont des signaux de dépistage, pas un diagnostic. Ils sont transmis pour votre appréciation clinique.
-
-Bien confraternellement,
-aiön — synthèse générée à la demande du patient
-```
-</details>
-
----
-
-## P-084 — Faux positif : créatine seule, reins sains
-
-**aiön :** Bonjour, je suis aiön. Je vois que votre dernier bilan montre une hausse soudaine de la créatinine, alors que vos reins étaient stables avant.  
-
-**Patient :** Non, rien de spécial.  
-**aiön :** Est-ce que vous avez pris de la créatine ou des compléments alimentaires pour le sport récemment ?  
-_outils : focus:creatinine_  
-
-**Patient :** Oui, je prends de la créatine depuis quelques mois.  
-**aiön :** Ah, ça explique probablement cette hausse récente.  
-_outils : context:creatine_  
-
-**Patient :** Est-ce que c'est grave ?  
-**aiön :** Non, ce n'est pas grave si c'est juste à cause de la créatine. Mais il faudra refaire un contrôle pour être sûr.  
-
-**Patient :** Oui, faites la lettre.  
-**aiön :** La lettre pour votre médecin est à l'écran. Vous pourrez la lui montrer lors de votre prochaine consultation.  
-_outils : letter_  
-
-_Alertes finales : [('rein', 'à recontrôler', 'saut_recent')]_
-
-<details><summary>Lettre générée</summary>
+<details><summary>Generated letter</summary>
 
 ```
-Paris, le 12/12/2026
+Paris, 2026-12-12
 
-Docteur,
+Dear Doctor,
 
-aiön a analysé 9 bilans biologiques de votre patient(e) (2017–2024), en comparant chaque marqueur à sa propre trajectoire plutôt qu'aux seules normes de laboratoire.
+aiön analyzed 8 blood test reports of your patient (2018–2025), comparing each marker with its own trajectory rather than with laboratory reference ranges alone.
 
-• Signal rein (à recontrôler) : DFG estimé à 49.0, pente de -2.6 mL/min/1,73 m²/an.
-  Projection linéaire du DFG sous 60 mL/min/1,73m² : 2024-04.
-  Contexte : La hausse récente de créatinine s'explique probablement par le contexte déclaré.
-  Examen de confirmation suggéré : rapport albumine/créatinine urinaire (RAC) et contrôle du DFG dans 3 mois ; dosage de la cystatine C (non influencée par la masse musculaire ni la créatine).
+• Kidney signal (strong): estimated GFR of 67.3, slope of -5.2 mL/min/1.73 m²/year.
+  Linear projection of GFR below 60 mL/min/1.73m²: 2026-09.
+  Context: The declared context may inflate the latest test, but not the progressive decline over several years.
+  Suggested confirmation test: urine albumin/creatinine ratio (ACR) and GFR check in 3 months; cystatin C assay (not affected by muscle mass or creatine).
 
-Contexte déclaré par le patient : supplémentation en créatine.
+Context declared by the patient: creatine supplementation.
 
-Ces éléments sont des signaux de dépistage, pas un diagnostic. Ils sont transmis pour votre appréciation clinique.
+These elements are screening signals, not a diagnosis. They are passed on for your clinical judgment.
 
-Bien confraternellement,
-aiön — synthèse générée à la demande du patient
+Kind regards,
+aiön — summary generated at the patient's request
 ```
 </details>
 
 ---
 
-## P-003 — Patient en bonne santé, aucune alerte
+## P-084 — False positive: creatine only, healthy kidneys
 
-**aiön :** Bonjour, je suis aiön. Vos bilans sont stables et tout va bien, rien d'inquiétant à signaler.  
+**aiön:** Hello, I'm aiön. I can see that your latest blood test shows a sudden rise in creatinine, whereas your kidneys were stable before.  
 
-**Patient :** Ah bon, donc tout va bien ?  
-**aiön :** Oui, tout est stable et cohérent pour votre âge. On peut regarder à nouveau au prochain bilan si vous voulez.  
+**Patient:** No, nothing special.  
+**aiön:** Have you taken creatine or sports supplements recently?  
+_tools: focus:creatinine_  
 
-**Patient :** Est-ce que je dois faire quelque chose ?  
-**aiön :** Non, rien de spécial. Continuez comme d'habitude et parlez-en à votre médecin si vous avez des questions.  
+**Patient:** Yes, I've been taking creatine for a few months.  
+**aiön:** Ah, that probably explains this recent rise.  
+_tools: context:creatine_  
 
-_Alertes finales : aucune_
+**Patient:** Is it serious?  
+**aiön:** No, it's not serious if it's just because of the creatine. But you'll need another check to be sure.  
+
+**Patient:** Yes, do the letter.  
+**aiön:** The letter for your doctor is on the screen. You can show it to them at your next appointment.  
+_tools: letter_  
+
+_Final alerts: [('kidney', 'recheck', 'recent_jump')]_
+
+<details><summary>Generated letter</summary>
+
+```
+Paris, 2026-12-12
+
+Dear Doctor,
+
+aiön analyzed 9 blood test reports of your patient (2017–2024), comparing each marker with its own trajectory rather than with laboratory reference ranges alone.
+
+• Kidney signal (recheck): estimated GFR of 49.0, slope of -2.6 mL/min/1.73 m²/year.
+  Linear projection of GFR below 60 mL/min/1.73m²: 2024-04.
+  Context: The recent rise in creatinine is probably explained by the declared context.
+  Suggested confirmation test: urine albumin/creatinine ratio (ACR) and GFR check in 3 months; cystatin C assay (not affected by muscle mass or creatine).
+
+Context declared by the patient: creatine supplementation.
+
+These elements are screening signals, not a diagnosis. They are passed on for your clinical judgment.
+
+Kind regards,
+aiön — summary generated at the patient's request
+```
+</details>
+
+---
+
+## P-003 — Healthy patient, no alert
+
+**aiön:** Hello, I'm aiön. Your test results are stable and everything is fine, nothing worrying to report.  
+
+**Patient:** Oh really, so everything's fine?  
+**aiön:** Yes, everything is stable and consistent for your age. We can look again at your next test if you like.  
+
+**Patient:** Do I need to do anything?  
+**aiön:** No, nothing special. Carry on as usual and talk to your doctor if you have any questions.  
+
+_Final alerts: none_

@@ -148,7 +148,7 @@ async def call(ws: WebSocket):
 
     async def speak(text: str | None = None, stream=None) -> str:
         said = ""
-        async with open_speech(ws.send_bytes, CALL_VOICE) as speech:
+        async with open_speech(ws.send_bytes, CALL_VOICE, state.lang) as speech:
             pieces = stream if stream is not None else _once(text)
             buffer = ""
             async for piece in pieces:
@@ -166,8 +166,8 @@ async def call(ws: WebSocket):
         return said.strip()
 
     async def analyse(answer: str, pauses: list[float]):
-        question = state.history[-1]["content"] if state.history else call_agent.OPENING
-        obs = await call_agent.extract(question, answer)
+        question = state.history[-1]["content"] if state.history else call_agent.OPENING[state.lang]
+        obs = await call_agent.extract(question, answer, state.lang)
         tags = call_agent.absorb(state, answer, pauses, obs)
         await ws.send_json({"type": "analysis", "tags": tags, "metrics": call_agent.metrics(state)})
 
@@ -175,10 +175,10 @@ async def call(ws: WebSocket):
         while True:
             message = await ws.receive()
             if message.get("bytes"):
-                answer = await transcribe(message["bytes"])
+                answer = await transcribe(message["bytes"], language=state.lang)
                 await ws.send_json({"type": "transcript", "text": answer})
                 if not answer.strip():
-                    await speak(call_agent.REPEAT)
+                    await speak(call_agent.REPEAT[state.lang])
                     continue
                 reply, _ = await asyncio.gather(
                     speak(stream=call_agent.turn_text(state, answer)),
@@ -186,15 +186,16 @@ async def call(ws: WebSocket):
                 )
                 state.history += [{"role": "user", "content": answer}, {"role": "assistant", "content": reply}]
                 state.turn += 1
-                state.just_asked = call_agent.asked_topics(reply)
+                state.just_asked = call_agent.asked_topics(reply, state.lang)
                 pending_pauses = []
                 if state.closing:
                     await ws.send_json({"type": "call_end", "summary": call_agent.summary(state)})
             elif message.get("text"):
                 data = json.loads(message["text"])
                 if data.get("type") == "start":
-                    state.history.append({"role": "assistant", "content": call_agent.OPENING})
-                    await speak(call_agent.OPENING)
+                    state.lang = data.get("lang") if data.get("lang") in call_agent.LANGS else "fr"
+                    state.history.append({"role": "assistant", "content": call_agent.OPENING[state.lang]})
+                    await speak(call_agent.OPENING[state.lang])
                 elif data.get("type") == "audio_meta":
                     pending_pauses = [float(p) for p in data.get("pauses_ms", [])]
             elif message.get("type") == "websocket.disconnect":
@@ -205,5 +206,7 @@ async def call(ws: WebSocket):
 
 @app.post("/report")
 async def report(payload: dict = Body(...)):
-    pdf = build_report(payload["name"], payload["summary"], payload["metrics"])
-    return Response(pdf, media_type="application/pdf", headers={"Content-Disposition": 'inline; filename="compte-rendu-aion.pdf"'})
+    lang = payload.get("lang", "fr")
+    pdf = build_report(payload["name"], payload["summary"], payload["metrics"], lang)
+    filename = "report-aion.pdf" if lang == "en" else "compte-rendu-aion.pdf"
+    return Response(pdf, media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{filename}"'})

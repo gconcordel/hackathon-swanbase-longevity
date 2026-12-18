@@ -2,7 +2,7 @@
 
 **Swanbase Longevity Hackathon, December 2026.** Built in a weekend by a team of 3.
 
-**[Try the demo](https://gconcordel.github.io/hackathon-swanbase-longevity/)** (pre-recorded call, plays in the browser, nothing to install) · **[Watch the 2-minute video](docs/demo.mp4)**
+**[Try the demo](https://gconcordel.github.io/hackathon-swanbase-longevity/)** (pre-recorded call, plays in the browser, nothing to install, EN / FR switch in the top bar) · **[Watch the 2-minute video](docs/demo.mp4)** ([French version](docs/demo-fr.mp4))
 
 ![aiön demo](docs/demo.gif)
 
@@ -70,13 +70,15 @@ After the call: a plain-language summary, a ready-to-send text message to his da
 | Backend | Python, FastAPI, one WebSocket per call |
 | Speech-to-text | Voxtral (Mistral) |
 | LLM | `mistral-small` during the call (latency), `mistral-medium` for summaries |
-| Text-to-speech | Gradium, streaming French voice |
+| Text-to-speech | Gradium, streaming voices (Tiphaine in French, Laurel in English) |
 | GP report | reportlab, server-side PDF |
 | Built with | Claude Code and Codex |
 
 **Latency work:** streaming text into the TTS instead of flushing after each sentence removed the long silences between Clara's sentences. Total Mistral spend for the whole hackathon stayed under $2, with a hard spending cap in code (`backend/budget.py`).
 
 ## Run it locally (live call with your mic)
+
+The whole app runs in **English or French**: pick the language with the EN / FR switch, and Clara's live call (prompts, transcription, safety rules, voice, GP report) follows it.
 
 ```bash
 cp .env.example .env        # MISTRAL_API_KEY, GRADIUM_API_KEY
@@ -85,7 +87,7 @@ uv run uvicorn backend.api:app --port 8000 --reload --reload-dir backend
 cd frontend && npm install && npm run dev    # http://localhost:3000
 ```
 
-Tests: `uv run --with pytest python -m pytest backend` (safety rules + signal maths, 9 tests)
+Tests: `uv run --with pytest python -m pytest backend` (safety rules in both languages + signal maths, 11 tests)
 
 Static build (recorded demo only, as deployed on GitHub Pages):
 ```bash
@@ -95,11 +97,11 @@ cd frontend && NEXT_PUBLIC_STATIC=1 npx next build    # output in frontend/out
 ## Repo map
 
 ```
-backend/call/      conversation agent, safety rules, person profile (profiles/robert.json)
-backend/voice/     Voxtral + Gradium pipeline, demo audio rendering
+backend/call/      conversation agent, safety rules (EN + FR), person profile (profiles/robert.json, robert.en.json)
+backend/voice/     Voxtral + Gradium pipeline, demo audio rendering (`python -m backend.voice.render_demo en`)
 backend/report.py  GP PDF report
-frontend/app/      call screen, signals dashboard, analytics, post-call actions
-pitch/             technical write-up, research & GTM notes, medical review (French)
+frontend/app/      call screen, signals dashboard, analytics, post-call actions; all copy in i18n.tsx
+pitch/             technical write-up, research & GTM notes, medical review
 ```
 
 `backend/signals`, `backend/ingest` and `backend/eval` come from our first idea, **Sentinel**, which read years of blood tests to catch silent kidney, liver and glucose drift (Mistral OCR, CKD-EPI 2021, Theil-Sen slopes, CUSUM). We pivoted to voice because the channel (a call) is also the intervention (social contact). The `/bilans` page still runs it.
